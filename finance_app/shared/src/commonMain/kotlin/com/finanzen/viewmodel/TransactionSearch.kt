@@ -1,5 +1,6 @@
 package com.finanzen.viewmodel
 
+import com.finanzen.db.Account
 import com.finanzen.db.Category
 
 /**
@@ -26,3 +27,6 @@ private val ACCENT_FOLD = mapOf(
     'ú' to 'u', 'ù' to 'u', 'ü' to 'u', 'û' to 'u',
     'ñ' to 'n', 'ç' to 'c',
 )
+
+/** Cuentas a las que se puede transferir desde [from]: otras cuentas de su misma moneda. */
+internal fun transferDestinations(accounts: List<Account>, from: Account?): List<Account> = accounts.filter { it.id != from?.id && (from == null || it.currency == from.currency) }

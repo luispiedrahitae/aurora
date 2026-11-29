@@ -65,6 +65,7 @@ import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.InvestmentsViewModel
 import com.finanzen.viewmodel.SubscriptionsViewModel
 import com.finanzen.viewmodel.TransactionsViewModel
+import com.finanzen.viewmodel.transferDestinations
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
@@ -156,7 +157,8 @@ fun TransactionFormScreen(
     val selectedAccount = accounts.firstOrNull { it.id == accountId }
         ?: existing?.let { allAccounts.firstOrNull { a -> a.id == accountId } }
         ?: accounts.firstOrNull()
-    val destOptions = accounts.filter { it.id != selectedAccount?.id }
+    // Solo cuentas de la misma moneda: la app no convierte, y 100 USD llegaban como 10.000 COP.
+    val destOptions = transferDestinations(accounts, selectedAccount)
     val selectedDest = accounts.firstOrNull { it.id == toAccountId }
         ?: existing?.let { allAccounts.firstOrNull { a -> a.id == toAccountId } }
     val categoryOptions = categories.filter { it.kind == kind && it.parentId == null && it.name !in RESERVED_CATEGORY_NAMES }
@@ -529,6 +531,8 @@ fun TransactionFormScreen(
                             account == null || dest == null -> error = "Elige cuenta origen y destino."
 
                             account.id == dest.id -> error = "Origen y destino deben ser distintos."
+
+                            account.currency != dest.currency -> error = "Origen y destino deben tener la misma moneda."
 
                             minor <= 0 -> error = AMOUNT_ERROR
 

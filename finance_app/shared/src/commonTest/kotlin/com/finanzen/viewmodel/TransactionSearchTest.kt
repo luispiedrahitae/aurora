@@ -25,4 +25,13 @@ class TransactionSearchTest {
         assertTrue(matchesSearch("  pañal ", "Pañales", null, null, null))
         assertTrue(matchesSearch("", "lo que sea", null, null, null))
     }
+
+    @Test
+    fun transferirSoloACuentasDeLaMismaMoneda() {
+        // Bug (cacería nov-2026): se podía transferir de USD a COP y el monto llegaba sin convertir.
+        fun acc(id: Long, currency: String) = com.finanzen.db.Account(id, "c$id", "CASH", currency, 0, 0, 0)
+        val usd = acc(1, "USD")
+        val destinos = transferDestinations(listOf(usd, acc(2, "USD"), acc(3, "COP")), usd)
+        kotlin.test.assertEquals(listOf(2L), destinos.map { it.id })
+    }
 }
