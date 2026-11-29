@@ -240,6 +240,25 @@ quedan en una línea y "Ocultar montos" tapa todo el Resumen.
 | Tendencias: "Puntuales · 125 movimientos" pasaba a 2 líneas y descuadraba columnas | conteo junto al % | revisión en código |
 | Fondos: leyenda de 3 elementos no cabía en pantallas angostas | `FlowRow` | revisión en código |
 
+**Segunda pasada (2026-11-29)**
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| **Resumen: "Saldo total" y patrimonio ignoraban el saldo inicial de las cuentas (movimiento ADJUSTMENT) y los pagos de tarjeta** | `netWorthAt` usa los mismos saldos que Cuentas | `DashboardViewModelTest.saldoTotalYPatrimonio…` |
+| Cuotas vencidas solo se registraban al abrir Cuentas (Resumen y Presupuestos no las veían) | `CardCatchUp` al arrancar la app | (lógica ya cubierta por `InstallmentMathTest`) |
+| Avisos de corte/pago de tarjeta sonaban solo el primer mes y no se movían al editar la tarjeta | se reprograman al arrancar y al editar | `NextDayOfMonthTest` |
+| Cerrar una inversión cuya cuenta se borró perdía el retiro final y guardaba un rendimiento falso | el retiro va a otra cuenta, con la fecha de cierre | `InvestmentContributeTest.cerrarConLaCuentaBorrada…` |
+| Fondos: tasa alta + plazo largo desbordaba `Long` (cifras sin sentido) | error de validación | `FundProjectionTest.saldoQueNoCabe…` |
+| Una simulación guardada inválida cerraba la app al abrirla, listarla o compararla | abre en el formulario; lista muestra "Revisar"; comparar solo válidas y misma moneda | revisión en código |
+| Lista de simulaciones: 6 meses se mostraba "0 años" | `termLabel` | `TermLabelTest` |
+| CSV: la fecha era el número interno del día; CSV y PDF con 2 decimales para toda moneda (40.000 COP → 400.00) | ISO y decimales por moneda | `ReportBuilderTest.csvConFecha…` |
+| PDF: "Total invertido" sumaba un solo aporte por fondo y mezclaba monedas | aportado − retirado, moneda del reporte | `ReportBuilderTest.pdfTotalInvertido…` |
+| Presupuesto: el resumen del mes contaba doble una subcategoría dentro de un padre con presupuesto | `budgetTotals` | `BudgetTotalsTest` |
+| Nombres de categoría y "Cupo usado" se partían en varias líneas | `weight` + elipsis / `FitText` | revisión en código |
+
+Revisado sin bugs: `kpiDelta` con periodo anterior en 0, `MovementKind` (incluye ADJUSTMENT),
+recordatorio de suscripción con fecha pasada.
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
