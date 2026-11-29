@@ -105,6 +105,7 @@ import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.AccountsViewModel
 import com.finanzen.viewmodel.CategoriesViewModel
+import com.finanzen.viewmodel.transferDestinations
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -223,7 +224,8 @@ fun AccountsTabScreen(
         PayOffCardSheet(
             debtMinor = debt,
             currency = account.currency,
-            sourceOptions = accounts.filter { it.id != account.id },
+            // Misma moneda que la tarjeta: la app no convierte entre monedas.
+            sourceOptions = transferDestinations(accounts, account),
             onConfirm = { sourceAccountId, amount ->
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 cards[account.id]?.let { vm.payOffCard(it.id, sourceAccountId, amount) }
