@@ -646,7 +646,9 @@ fun TransactionFormScreen(
                         if (block != null) {
                             blockedDelete = block
                         } else {
-                            confirmDelete = "este movimiento" to {
+                            // Una cuota arrastra la compra completa (ver TransactionsViewModel.delete).
+                            val cuotas = vm.deletionGroup(existing.id).size
+                            confirmDelete = (if (cuotas > 1) "la compra a cuotas completa ($cuotas cuotas)" else "este movimiento") to {
                                 vm.delete(existing.id)
                                 onDismiss()
                             }
