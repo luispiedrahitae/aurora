@@ -273,6 +273,17 @@ completa; la búsqueda cubre todo el historial.
 Revisado sin bugs: restauración de copia de seguridad (remapeo de ids, incluye fondos y
 presupuestos), renombrar y borrar categorías.
 
+**Cuarta pasada (2026-11-29)**
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| Suscripción/aporte mensual: alta el 29-nov con "día 1" cobraba el 29-nov y otra vez el 1-dic | primer cobro en el día del mes elegido | `RecurrenceScheduleTest.primerCobroMensual…` |
+| Tasa de ahorro con déficit enorme ("-99900%") no cabía en el anillo | `savingsRateLabel` acota a "<-999%" + `FitText` | `SavingsRateLabelTest` |
+
+Revisado sin bugs: validación del formulario de suscripción/inversión, desglose por categorías,
+PIN (hash con sal, bloqueo exponencial). Nota (no es bug de cálculo): los datos de ejemplo usan
+rangos pensados en USD, así que en COP salen montos chicos.
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
