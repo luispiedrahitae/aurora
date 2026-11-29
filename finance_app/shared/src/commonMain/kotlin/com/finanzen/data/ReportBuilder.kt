@@ -7,6 +7,7 @@ import com.finanzen.db.TransactionRow
 import com.finanzen.domain.Money
 import com.finanzen.platform.ReportLine
 import com.finanzen.ui.format.formatFechaLarga
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -33,6 +34,7 @@ object ReportBuilder {
         accountNameById: Map<Long, String>,
         subscriptions: List<Subscription> = emptyList(),
         investments: List<Investment> = emptyList(),
+        currencyDecimals: Map<String, Int> = emptyMap(),
     ): String {
         val catById = categories.associateBy { it.id }
         val subById = subscriptions.associateBy { it.id }
@@ -49,12 +51,13 @@ object ReportBuilder {
                 parent != null -> leaf.name
                 else -> ""
             }
-            sb.append(r.date).append(',')
+            // ISO (2026-05-01): antes salía el número interno del día (20574), ilegible en una hoja.
+            sb.append(LocalDate.fromEpochDays(r.date.toInt())).append(',')
                 .append(kindLabel(r.kind)).append(',')
                 .append(csv(category)).append(',')
                 .append(csv(subcategory)).append(',')
                 .append(csv(accountNameById[r.accountId] ?: "?")).append(',')
-                .append(Money(r.amountMinor, r.currency).format()).append(',')
+                .append(Money(r.amountMinor, r.currency).format(currencyDecimals[r.currency] ?: DEFAULT_DECIMALS)).append(',')
                 .append(r.currency).append(',')
                 .append(csv(r.note))
                 .append('\n')
@@ -76,7 +79,11 @@ object ReportBuilder {
         openInvestments: List<Investment>,
         subscriptions: List<Subscription> = emptyList(),
         investments: List<Investment> = emptyList(),
+        currencyDecimals: Map<String, Int> = emptyMap(),
+        investedMinorById: Map<Long, Long> = emptyMap(),
     ): List<ReportLine> {
+        // Decimales de cada moneda: con 2 fijos, 40.000 COP salía como 400.00.
+        fun money(amountMinor: Long, currency: String) = formatMoney(amountMinor, currency, currencyDecimals)
         val income = rows.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
         val expense = rows.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
         val net = income - expense
@@ -152,39 +159,11 @@ object ReportBuilder {
         lines += breakdownLines("EXPENSE", "(sin gastos en el periodo)")
         lines += ReportLine.Blank
 
-        lines += ReportLine.Section("Presupuestos del periodo")
         val budgeted = budgetRows.filter { it.limitMinor > 0 }
-        if (budgeted.isEmpty()) {
-            lines += ReportLine.Row("(sin presupuestos configurados)")
-        } else {
-            // Categorías primero, luego subcategorías — mismo formato de label de siempre
-            // ("Ocio" / "Ocio › Streaming"), solo se reordena para no mezclar los dos niveles.
-            val categoryLevel = budgeted.filter { it.parentName == null }.sortedByDescending { it.spentMinor }
-            val subcategoryLevel = budgeted.filter { it.parentName != null }.sortedByDescending { it.spentMinor }
-            (categoryLevel + subcategoryLevel).forEach { b ->
-                val baseLabel = b.parentName?.let { "$it › ${b.categoryName}" } ?: b.categoryName
-                val over = b.spentMinor > b.limitMinor
-                val label = if (over) "$baseLabel $WARNING_SYMBOL" else baseLabel
-                lines += ReportLine.Row(
-                    label,
-                    "${money(b.spentMinor, currency)} de ${money(b.limitMinor, currency)}",
-                    emphasis = over,
-                    tone = if (over) ReportLine.RowTone.Warning else ReportLine.RowTone.Neutral,
-                )
-            }
-        }
+        lines += budgetLines(budgeted, currency, currencyDecimals)
         lines += ReportLine.Blank
 
-        lines += ReportLine.Section("Inversiones abiertas")
-        if (openInvestments.isEmpty()) {
-            lines += ReportLine.Row("(sin inversiones abiertas)")
-        } else {
-            openInvestments.forEach { inv ->
-                lines += ReportLine.Row(inv.name, money(inv.amountMinor, inv.currency))
-            }
-            val total = openInvestments.sumOf { it.amountMinor }
-            lines += ReportLine.Row("Total invertido", money(total, currency), emphasis = true)
-        }
+        lines += investmentLines(openInvestments, currency, investedMinorById, currencyDecimals)
         lines += ReportLine.Divider
 
         lines += ReportLine.Row("Total de movimientos del periodo", rows.size.toString())
@@ -196,6 +175,7 @@ object ReportBuilder {
         return lines
     }
 
+    private const val DEFAULT_DECIMALS = 2
     private const val WARNING_SYMBOL = "⚠"
 
     private fun kindLabel(kind: String): String = when (kind) {
@@ -205,13 +185,60 @@ object ReportBuilder {
         else -> kind
     }
 
-    private fun money(amountMinor: Long, currency: String): String = "${Money(amountMinor, currency).format()} $currency"
+    /** Sección "Presupuestos del periodo" (solo los que tienen límite). */
+    private fun budgetLines(budgeted: List<BudgetSummaryRow>, currency: String, decimals: Map<String, Int>): List<ReportLine> = buildList {
+        add(ReportLine.Section("Presupuestos del periodo"))
+        if (budgeted.isEmpty()) {
+            add(ReportLine.Row("(sin presupuestos configurados)"))
+        } else {
+            // Categorías primero, luego subcategorías — mismo formato de label de siempre
+            // ("Ocio" / "Ocio › Streaming"), solo se reordena para no mezclar los dos niveles.
+            val categoryLevel = budgeted.filter { it.parentName == null }.sortedByDescending { it.spentMinor }
+            val subcategoryLevel = budgeted.filter { it.parentName != null }.sortedByDescending { it.spentMinor }
+            (categoryLevel + subcategoryLevel).forEach { b ->
+                val baseLabel = b.parentName?.let { "$it › ${b.categoryName}" } ?: b.categoryName
+                val over = b.spentMinor > b.limitMinor
+                val label = if (over) "$baseLabel $WARNING_SYMBOL" else baseLabel
+                add(
+                    ReportLine.Row(
+                        label,
+                        "${formatMoney(b.spentMinor, currency, decimals)} de ${formatMoney(b.limitMinor, currency, decimals)}",
+                        emphasis = over,
+                        tone = if (over) ReportLine.RowTone.Warning else ReportLine.RowTone.Neutral,
+                    ),
+                )
+            }
+        }
+    }
+
+    /**
+     * Sección "Inversiones abiertas": lo invertido de cada fondo (aportado − retirado) y el total en
+     * [currency]. Antes era el monto de un solo aporte y el total sumaba monedas distintas.
+     */
+    private fun investmentLines(
+        openInvestments: List<Investment>,
+        currency: String,
+        investedMinorById: Map<Long, Long>,
+        decimals: Map<String, Int>,
+    ): List<ReportLine> = buildList {
+        add(ReportLine.Section("Inversiones abiertas"))
+        if (openInvestments.isEmpty()) {
+            add(ReportLine.Row("(sin inversiones abiertas)"))
+            return@buildList
+        }
+        fun invested(inv: Investment) = investedMinorById[inv.id] ?: inv.amountMinor
+        openInvestments.forEach { inv -> add(ReportLine.Row(inv.name, formatMoney(invested(inv), inv.currency, decimals))) }
+        val total = openInvestments.filter { it.currency == currency }.sumOf { invested(it) }
+        add(ReportLine.Row("Total invertido", formatMoney(total, currency, decimals), emphasis = true))
+    }
+
+    private fun formatMoney(amountMinor: Long, currency: String, decimals: Map<String, Int>): String = "${Money(amountMinor, currency).format(decimals[currency] ?: DEFAULT_DECIMALS)} $currency"
 
     private fun nowLabel(): String = formatFechaLarga(Clock.System.todayIn(TimeZone.currentSystemDefault()))
 
     private fun csv(s: String): String {
         if (s.isEmpty()) return ""
-        val needsQuote = s.contains(',') || s.contains('"') || s.contains('\n')
+        val needsQuote = s.contains(',') || s.contains('"') || s.contains('\n') || s.contains('\r')
         val escaped = s.replace("\"", "\"\"")
         return if (needsQuote) "\"$escaped\"" else escaped
     }

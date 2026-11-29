@@ -339,4 +339,49 @@ class ReportBuilderTest {
         val aporteRow = csv.trim().lines().first { it.contains("aporte") }
         assertTrue(aporteRow.contains("Fondo indexado"))
     }
+
+    @Test
+    fun csvConFechaLegibleYDecimalesDeCadaMoneda() {
+        // Bug (cacería nov-2026): la columna Fecha era el número interno del día y todo monto salía
+        // con 2 decimales (40.000 COP → 400.00).
+        val db = freshDb()
+        seedIfEmpty(db)
+        val account = db.accountQueries.selectAll().executeAsList().first()
+        val cat = db.categoryQueries.selectByKind("EXPENSE").executeAsList().first()
+        val day = kotlinx.datetime.LocalDate(2026, 5, 1).toEpochDays()
+        TransactionRepository(db).add(account.id, cat.id, 40_000, "COP", day, "mercado", "EXPENSE")
+        val csv = ReportBuilder.transactionsCsv(
+            db.transactionQueries.selectAll().executeAsList(),
+            db.categoryQueries.selectAll().executeAsList(),
+            db.accountQueries.selectAll().executeAsList().associate { it.id to it.name },
+            currencyDecimals = mapOf("COP" to 0, "USD" to 2),
+        )
+        val row = csv.trim().lines()[1]
+        assertTrue(row.startsWith("2026-05-01,"), row)
+        assertTrue(row.contains(",40000,COP,"), row)
+    }
+
+    @Test
+    fun pdfTotalInvertidoUsaLoAportadoYSoloLaMonedaDelReporte() {
+        // Bug (cacería nov-2026): "Total invertido" sumaba el monto de UN aporte de cada fondo y
+        // mezclaba monedas.
+        fun inv(id: Long, amount: Long, currency: String) = com.finanzen.db.Investment(
+            id, "Fondo $id", amount, currency, null, 1, 1, "MONTHLY", 5, null, 0, "OPEN", null, null, null,
+        )
+        val lines = ReportBuilder.periodSummaryPdfLines(
+            periodLabel = "2026",
+            rows = emptyList(),
+            categories = emptyList(),
+            currency = "COP",
+            budgetRows = emptyList(),
+            netWorthMinor = 0L,
+            openInvestments = listOf(inv(1, 100_000, "COP"), inv(2, 5_000, "USD")),
+            currencyDecimals = mapOf("COP" to 0, "USD" to 2),
+            investedMinorById = mapOf(1L to 1_200_000L, 2L to 60_000L),
+        )
+        val rows = rowsOfSection(lines, "Inversiones abiertas")
+        assertEquals("1200000 COP", rows.first { it.label == "Fondo 1" }.value)
+        assertEquals("600.00 USD", rows.first { it.label == "Fondo 2" }.value)
+        assertEquals("1200000 COP", rows.first { it.label == "Total invertido" }.value)
+    }
 }

@@ -94,7 +94,7 @@ class ReportsViewModel(
         val rows = filterByPeriod(allTxs, _mode.value, _month.value, _year.value)
         val cats = db.categoryQueries.selectAll().executeAsList()
         val accs = accountRepo.allIncludingArchived().associate { it.id to it.name }
-        val csv = ReportBuilder.transactionsCsv(rows, cats, accs, subscriptionRepo.all(), investRepo.all())
+        val csv = ReportBuilder.transactionsCsv(rows, cats, accs, subscriptionRepo.all(), investRepo.all(), currencyDecimals())
         val result = exporter.saveCsv("finanzen-movimientos-${periodSuffix()}", csv)
         _status.value = exportStatusOf(result)
     }
@@ -129,10 +129,14 @@ class ReportsViewModel(
             openInvestments = investRepo.openNow(),
             subscriptions = subscriptionRepo.all(),
             investments = investRepo.all(),
+            currencyDecimals = currencyDecimals(),
+            investedMinorById = investedByInvestment(allTxs),
         )
         val result = exporter.savePdf("finanzen-resumen-${periodSuffix()}", lines)
         _status.value = exportStatusOf(result)
     }
+
+    private fun currencyDecimals(): Map<String, Int> = db.currencyQueries.selectAll().executeAsList().associate { it.code to it.decimals.toInt() }
 
     fun clearStatus() {
         _status.value = null
@@ -154,6 +158,10 @@ class ReportsViewModel(
             PeriodMode.MONTH -> rows.filter { periodOfEpochDay(it.date) == monthPeriod(month) }
             PeriodMode.YEAR -> rows.filter { periodOfEpochDay(it.date) / 100 == year.toLong() }
         }
+
+        /** Lo invertido en cada fondo según su historial: aportado − retirado, nunca negativo. */
+        internal fun investedByInvestment(allTxs: List<TransactionRow>): Map<Long, Long> = InvestmentsViewModel.groupByInvestment(allTxs)
+            .mapValues { (_, txs) -> InvestmentsViewModel.fundTotals(txs).let { (it.contributedMinor - it.withdrawnMinor).coerceAtLeast(0) } }
 
         /** Une los presupuestos mes a mes (uno solo en modo Mensual, los 12 sumados en modo Anual)
          * por categoría — [BudgetsViewModel.computeBudgets] no cambia, solo se llama varias veces. */
