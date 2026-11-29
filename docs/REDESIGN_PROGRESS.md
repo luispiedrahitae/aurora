@@ -305,6 +305,12 @@ aportado 0, regresiones de las pasadas anteriores (260+ pruebas en verde).
 Barrido final: ya no quedan totales que tomen la moneda "de la primera fila"; los demás usos de
 moneda son por cuenta. Ids de notificación sin choques (presupuesto 1M+, corte 2M+, pago 3M+).
 
+**Séptima pasada (2026-11-29): sin bugs nuevos → cacería cerrada.** Revisado: etiquetas de fechas
+relativas (hoy/mañana/en N días), comparación de Tendencias con el mes anterior, textos de
+comisiones de fondos. Total de la ronda: 34 bugs corregidos en 7 pasadas, más de 260 pruebas en verde.
+Pendiente del usuario: instalar el APK (no había celular conectado) y revisar en el dispositivo
+lo marcado "revisión en código" (montos en una línea, leyendas, avisos de tarjeta).
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
