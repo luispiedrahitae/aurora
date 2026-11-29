@@ -214,3 +214,32 @@ Desde `finance_app/`: `./gradlew checkQuality` (2026-11-16: verde, 195 tests, in
 3. Aprobar o no borrar las fuentes Figtree y `PlatformColorScheme.kt` (sin uso).
 4. Confirmar el job `ios` del CI en GitHub Actions.
 5. Decidir el merge de `redesign` a `main`.
+
+## Cacería de bugs (nov-2026)
+
+Ronda pedida el 2026-11-29: probar cada funcionalidad con escenarios variados y dejar una prueba por
+bug. Decisiones del usuario: Presupuestos y Reportes cuentan solo la moneda base; el cambio de
+moneda base también reescala suscripciones, inversiones y fondos; sin dependencia ui-test (lo
+visual se revisa en código y en el celular).
+
+Antes, en dfa4ab1 (2026-11-22): la cabecera de Ingresos vs gastos ya no se monta, los montos
+quedan en una línea y "Ocultar montos" tapa todo el Resumen.
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| Cambiar la moneda base dejaba suscripciones, inversiones y fondos en la moneda y escala viejas | `setAllCurrency` en las 3 tablas | `SettingsRepositoryTest.setBaseCurrencyTambienReescala…` |
+| Presupuestos sumaban monedas distintas y tomaban la moneda de la 1.ª fila | `computeBudgets(..., currency)` | `ReportsViewModelTest.presupuestosSoloSuman…` |
+| PDF de Reportes: moneda de la 1.ª fila ("USD" sin filas) y totales mezclados | moneda base y filtro | (mismo criterio que arriba) |
+| Cuotas sin interés perdían el residuo (100.000 en 3 = 99.999) | la última cuota absorbe el residuo | `InstallmentMathTest.totalNoDivisible…`, `compromisoRestante…` |
+| Compra del 31-ene facturaba la cuota de febrero el 1-feb, con fecha futura | cuotas transcurridas según su fecha de cobro | `InstallmentMathTest.cuotaDelMesSolo…` |
+| Suscripciones: una copia vieja de la fila cobraba dos veces; un fallo a mitad repetía cobros | releer y cobrar en una transacción (también aportes de inversiones) | `SubscriptionCatchUpTest.runForConUnaCopia…` |
+| Gráfico de fondos con tasa negativa: lo aportado salía por encima del gráfico | techo = `FundProjection.peakMinor`; `LineChart` acota | `FundProjectionTest.techoDelGrafico…` |
+| `niceTicks` reventaba con NaN y no terminaba con Infinity | guarda de valores no finitos | `NiceTicksTest.valoresNoFinitos…` |
+| Calendario: "Neto del día" sumaba monedas | `dayNetMinor` en moneda base | `DayNetTest` |
+| Montos en filas (cuentas, categorías, calendario) podían partirse en 2 líneas | `FitText` | revisión en código |
+| Tendencias: "Puntuales · 125 movimientos" pasaba a 2 líneas y descuadraba columnas | conteo junto al % | revisión en código |
+| Fondos: leyenda de 3 elementos no cabía en pantallas angostas | `FlowRow` | revisión en código |
+
+Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
+fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
+categorías (en cascada).
