@@ -57,6 +57,50 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun saldoTotalYPatrimonioIncluyenSaldoInicialYTransferencias() {
+        // Bug (cacería nov-2026): el saldo inicial de una cuenta se guarda como movimiento ADJUSTMENT
+        // y el Resumen solo sumaba ingresos − gastos: una cuenta creada con 500.000 aportaba 0 al
+        // "Saldo total" y al patrimonio. Tampoco restaba un pago de tarjeta (transferencia a una
+        // cuenta de crédito, que no cuenta como patrimonio).
+        val db = freshDb()
+        seedIfEmpty(db)
+        val currency = db.accountQueries.selectAll().executeAsList().first().currency
+        val accountRepo = com.finanzen.data.AccountRepository(db)
+        val txRepo = com.finanzen.data.TransactionRepository(db)
+        val ahorros = accountRepo.add("Ahorros", "SAVINGS", currency)
+        val debito = accountRepo.add("Débito", "DEBIT", currency)
+        val tarjeta = accountRepo.add("Tarjeta", "CREDIT", currency)
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val day = LocalDate(today.year, today.month, 1).toEpochDays()
+        txRepo.addAdjustment(ahorros, 500_000, currency, day, "Saldo inicial")
+        txRepo.addTransfer(ahorros, debito, 50_000, currency, day, "entre mis cuentas") // neutro
+        txRepo.addTransfer(debito, tarjeta, 100_000, currency, day, "pago tarjeta") // sale del patrimonio
+
+        val accounts = db.accountQueries.selectAll().executeAsList()
+        val txs = db.transactionQueries.selectAll().executeAsList()
+        val data = DashboardViewModel.computeDashboard(
+            txs = txs,
+            accounts = accounts,
+            cats = db.categoryQueries.selectAll().executeAsList(),
+            mode = PeriodMode.MONTH,
+            month = LocalDate(today.year, today.month, 1),
+            year = today.year,
+            baseCurrency = currency,
+        )
+
+        val balances = AccountsViewModel.computeBalances(accounts, txs)
+        val sumaDeCuentas = accounts.filter { it.type in DashboardViewModel.NET_WORTH_TYPES }.sumOf { balances[it.id] ?: 0L }
+        assertEquals(400_000, data.totalBalanceMinor)
+        assertEquals(sumaDeCuentas, data.totalBalanceMinor)
+        assertEquals(400_000, data.netWorthTrend.last().netWorthMinor)
+        val anual = DashboardViewModel.computeMonthlyNetWorth(accounts, txs, today.year)
+        assertEquals(400_000, anual[today.month.ordinal].netWorthMinor)
+        // Los ajustes y transferencias no son ingresos ni gastos del periodo.
+        assertEquals(0, data.periodIncomeMinor)
+        assertEquals(0, data.periodExpenseMinor)
+    }
+
+    @Test
     fun cuentaArchivadaNoSumaEnBalanceTotal() {
         val db = freshDb()
         seedIfEmpty(db)

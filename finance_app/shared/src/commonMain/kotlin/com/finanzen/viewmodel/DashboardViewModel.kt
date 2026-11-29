@@ -193,10 +193,9 @@ class DashboardViewModel(
             val baseAccountIds = baseAccounts.map { it.id }.toSet()
             val baseTxs = txs.filter { it.accountId in baseAccountIds }
 
-            val countedAccountIds = baseAccounts.filter { it.type in NET_WORTH_TYPES }.map { it.id }.toSet()
-            val allIncome = baseTxs.filter { it.kind == "INCOME" && it.accountId in countedAccountIds }.sumOf { it.amountMinor }
-            val allExpense = baseTxs.filter { it.kind == "EXPENSE" && it.accountId in countedAccountIds }.sumOf { it.amountMinor }
-            val totalBalance = baseAccounts.filter { it.type in NET_WORTH_TYPES }.sumOf { it.openingBalanceMinor } + allIncome - allExpense
+            // Mismo saldo que muestra cada cuenta (incluye ajustes de saldo inicial y transferencias):
+            // antes solo se sumaban ingresos − gastos y el saldo inicial de una cuenta quedaba fuera.
+            val totalBalance = netWorthAt(baseAccounts, baseTxs, Long.MAX_VALUE)
 
             val periodTxs = filterByPeriod(baseTxs, mode, month, year)
             val periodIncome = periodTxs.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
@@ -300,34 +299,32 @@ class DashboardViewModel(
             txs: List<TransactionRow>,
             year: Int,
             locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO,
-        ): List<MonthNetWorth> {
-            val countedAccountIds = accounts.filter { it.type in NET_WORTH_TYPES }.map { it.id }.toSet()
-            val opening = accounts.filter { it.type in NET_WORTH_TYPES }.sumOf { it.openingBalanceMinor }
-            val countedTxs = txs.filter { it.accountId in countedAccountIds }
-            return (1..12).map { m ->
-                val lastDayEpoch = LocalDate(year, m, 1).plus(DatePeriod(months = 1)).toEpochDays() - 1
-                val upTo = countedTxs.filter { it.date <= lastDayEpoch }
-                val income = upTo.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
-                val expense = upTo.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
-                MonthNetWorth(mesCorto(m, locale), opening + income - expense)
-            }
+        ): List<MonthNetWorth> = (1..12).map { m ->
+            val lastDayEpoch = LocalDate(year, m, 1).plus(DatePeriod(months = 1)).toEpochDays() - 1
+            MonthNetWorth(mesCorto(m, locale), netWorthAt(accounts, txs, lastDayEpoch))
         }
 
         /** Patrimonio neto acumulado al cierre de cada día del mes [month] — mismo cálculo que
          * [computeMonthlyNetWorth] pero con un punto por día en vez de por mes. */
         internal fun computeDailyNetWorth(accounts: List<Account>, txs: List<TransactionRow>, month: LocalDate): List<MonthNetWorth> {
-            val countedAccountIds = accounts.filter { it.type in NET_WORTH_TYPES }.map { it.id }.toSet()
-            val opening = accounts.filter { it.type in NET_WORTH_TYPES }.sumOf { it.openingBalanceMinor }
-            val countedTxs = txs.filter { it.accountId in countedAccountIds }
             val firstEpochDay = month.toEpochDays()
             return (0 until daysInMonth(month)).map { offset ->
                 val epochDay = (firstEpochDay + offset)
-                val upTo = countedTxs.filter { it.date <= epochDay }
-                val income = upTo.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
-                val expense = upTo.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
                 val dayNumber = LocalDate.fromEpochDays(epochDay.toInt()).day
-                MonthNetWorth(dayNumber.toString(), opening + income - expense)
+                MonthNetWorth(dayNumber.toString(), netWorthAt(accounts, txs, epochDay))
             }
+        }
+
+        /**
+         * Patrimonio al cierre de [epochDay]: suma de los saldos (como en Cuentas, ver
+         * [AccountsViewModel.computeBalances]) de las cuentas de patrimonio, con los movimientos hasta
+         * ese día. Cuenta ajustes de saldo y transferencias: pasar dinero a una tarjeta de crédito
+         * sale del patrimonio, moverlo entre cuentas propias de patrimonio no cambia nada.
+         */
+        internal fun netWorthAt(accounts: List<Account>, txs: List<TransactionRow>, epochDay: Long): Long {
+            val counted = accounts.filter { it.type in NET_WORTH_TYPES }
+            val balances = AccountsViewModel.computeBalances(counted, txs.filter { it.date <= epochDay })
+            return counted.sumOf { balances[it.id] ?: 0L }
         }
 
         /** Gasto proyectado a fin de mes: regla de tres sobre los días transcurridos. Solo aplica
