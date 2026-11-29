@@ -294,6 +294,17 @@ Revisado sin bugs: cupo usado de tarjeta (deuda + cuotas por facturar), lectura 
 formulario de fondos (NaN/Infinity rechazados por el rango), % de rendimiento de inversiones con
 aportado 0, regresiones de las pasadas anteriores (260+ pruebas en verde).
 
+**Sexta pasada (2026-11-29)** — barrido de totales que mezclaban monedas
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| Resumen: costo mensual de suscripciones sumaba todas las monedas | filtro por moneda base | `DashboardViewModelTest.costoDeSuscripciones…` |
+| Cuentas: totales de efectivo y deuda sumaban cuentas de otras monedas | filtro por moneda base | revisión en código |
+| Fondos: "Aportado en tus fondos" sumaba monedas y usaba la del primer fondo | filtro por moneda base | revisión en código |
+
+Barrido final: ya no quedan totales que tomen la moneda "de la primera fila"; los demás usos de
+moneda son por cuenta. Ids de notificación sin choques (presupuesto 1M+, corte 2M+, pago 3M+).
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
