@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalFinanceColors
@@ -52,6 +53,7 @@ fun SavingsRateGauge(savingsRate: Float, goalPct: Long, onGoalChange: (Long) -> 
     val arcTarget = savingsRate.coerceIn(0f, 1f)
     val animated by animateFloatAsState(targetValue = arcTarget, animationSpec = motionTween(600))
     val pctInt = (savingsRate.coerceAtMost(1f) * 100).toInt()
+    val pctLabel = savingsRateLabel(savingsRate)
     val valueColor = if (pctInt < 0) finance.expense else finance.income
     var showGoalDialog by remember { mutableStateOf(false) }
 
@@ -87,11 +89,14 @@ fun SavingsRateGauge(savingsRate: Float, goalPct: Long, onGoalChange: (Long) -> 
                     Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        "$pctInt%",
+                    // Un déficit enorme ("-99900%") no cabía en el círculo de 64 dp.
+                    FitText(
+                        pctLabel,
+                        Modifier.padding(horizontal = 6.dp),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                         color = valueColor,
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -109,7 +114,7 @@ fun SavingsRateGauge(savingsRate: Float, goalPct: Long, onGoalChange: (Long) -> 
                 )
                 // Nombra el número del anillo: sin esto había dos porcentajes y solo uno con etiqueta.
                 Text(
-                    "Tu ahorro actual: $pctInt%",
+                    "Tu ahorro actual: $pctLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -152,3 +157,12 @@ private fun SavingsGoalDialog(goalPct: Long, onChange: (Long) -> Unit, onDismiss
         confirmButton = { TextButton(onClick = onDismiss) { Text("Listo") } },
     )
 }
+
+/** Tasa de ahorro como texto ("25%", "-40%"). Por debajo de −999 % se muestra "<-999%": más allá de
+ * eso el número no dice nada útil y no cabe en el anillo. */
+internal fun savingsRateLabel(rate: Float): String {
+    val pct = (rate.coerceAtMost(1f) * 100).toInt()
+    return if (pct < MIN_SHOWN_PCT) "<$MIN_SHOWN_PCT%" else "$pct%"
+}
+
+private const val MIN_SHOWN_PCT = -999
