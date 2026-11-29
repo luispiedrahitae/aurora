@@ -230,8 +230,7 @@ fun BudgetsScreen(
  */
 @Composable
 private fun BudgetSummary(budgeted: List<BudgetRow>, currency: String, month: LocalDate, today: LocalDate) {
-    val spent = budgeted.sumOf { it.spentMinor }
-    val limit = budgeted.sumOf { it.limitMinor }
+    val (spent, limit) = BudgetsViewModel.budgetTotals(budgeted)
     val left = limit - spent
     // Cupo diario: lo que queda repartido entre los días que faltan (solo en el mes en curso).
     val allowance = SpendingAnalytics.dailyAllowance(limit, spent, today, month)

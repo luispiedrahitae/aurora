@@ -32,7 +32,11 @@ data class BudgetRow(
     val icon: String = "",
     val color: Long = 0L,
     val parentName: String? = null,
+    val parentId: Long? = null,
 )
+
+/** Lo gastado y lo presupuestado del mes en total. */
+data class BudgetTotals(val spentMinor: Long, val limitMinor: Long)
 
 /** [loaded] = false solo en el valor inicial, antes de la primera lectura de la BD. */
 data class BudgetsData(val periodMonth: Long, val rows: List<BudgetRow>, val currency: String = "", val loaded: Boolean = true)
@@ -77,6 +81,18 @@ class BudgetsViewModel(
 
         private fun monthOf(epochDay: Long): Long = LocalDate.fromEpochDays(epochDay.toInt()).let { (it.year * 100 + it.month.number).toLong() }
 
+        /**
+         * Totales del mes sin contar dos veces: una subcategoría con presupuesto cuya categoría padre
+         * también lo tiene ya está incluida en el padre (su gasto suma al del padre). Antes se sumaban
+         * todas las filas y el gasto de esa subcategoría, y su límite, contaban doble.
+         */
+        fun budgetTotals(rows: List<BudgetRow>): BudgetTotals {
+            val budgeted = rows.filter { it.limitMinor > 0 }
+            val budgetedParents = budgeted.filter { it.parentId == null }.map { it.categoryId }.toSet()
+            val counted = budgeted.filter { it.parentId == null || it.parentId !in budgetedParents }
+            return BudgetTotals(counted.sumOf { it.spentMinor }, counted.sumOf { it.limitMinor })
+        }
+
         /** Solo cuenta gastos en [currency] (la moneda base): sumar monedas distintas sin conversión
          * daba totales sin sentido (100 USD + 100.000 COP). Mismo criterio que el Resumen. */
         internal fun computeBudgets(
@@ -113,6 +129,7 @@ class BudgetsViewModel(
                     icon = cat.icon,
                     color = cat.color,
                     parentName = cat.parentId?.let { catById[it]?.name },
+                    parentId = cat.parentId,
                 )
             }.sortedWith(compareBy({ it.parentName != null }, { it.parentName ?: it.categoryName }, { it.categoryName }))
             return BudgetsData(period, rows, currency)
