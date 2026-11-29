@@ -51,6 +51,12 @@ DELETE FROM TransactionRow WHERE investmentId = ?;
 deleteByCategory:
 DELETE FROM TransactionRow WHERE categoryId = ?;
 
+selectByInstallmentPlan:
+SELECT * FROM TransactionRow WHERE installmentPlanId = ?;
+
+deleteByInstallmentPlan:
+DELETE FROM TransactionRow WHERE installmentPlanId = ?;
+
 countByInstallmentPlan:
 SELECT COUNT(*) FROM TransactionRow WHERE installmentPlanId = ?;
 

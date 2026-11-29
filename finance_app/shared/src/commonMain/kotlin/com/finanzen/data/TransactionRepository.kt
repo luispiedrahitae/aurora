@@ -125,6 +125,10 @@ class TransactionRepository(private val db: FinanzenDb) {
 
     fun deleteByInvestment(investmentId: Long) = db.transactionQueries.deleteByInvestment(investmentId)
 
+    fun forPlan(planId: Long): List<TransactionRow> = db.transactionQueries.selectByInstallmentPlan(planId).executeAsList()
+
+    fun deleteByPlan(planId: Long) = db.transactionQueries.deleteByInstallmentPlan(planId)
+
     fun countForPlan(planId: Long): Long = db.transactionQueries.countByInstallmentPlan(planId).executeAsOne()
 
     fun contributionsForInvestment(investmentId: Long): List<TransactionRow> = db.transactionQueries.selectByInvestment(investmentId).executeAsList()

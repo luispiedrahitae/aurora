@@ -115,35 +115,28 @@ fun TransactionsScreen(
 
     val baseCurrency = remember { vm.baseCurrency }
     val groups = remember(rows, query, period, pendingDeleteIds, filter, categoriesById, accountsById) {
-        rows.asSequence()
-            .filter { it.id !in pendingDeleteIds }
-            .filter { periodOfEpochDay(it.date) == period }
-            .filter { filter.matches(it.kind) }
-            .filter { tx ->
-                val category = categoriesById[tx.categoryId]
-                matchesSearch(query, tx.note, category, category?.parentId?.let { categoriesById[it] }, accountsById[tx.accountId]?.name)
-            }
-            .groupBy { it.date }
-            .entries.sortedByDescending { it.key }
+        visibleDayGroups(rows, query, period, pendingDeleteIds, filter, categoriesById, accountsById)
     }
     val searching = query.isNotBlank()
 
     fun requestDelete(id: Long) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        pendingDeleteIds = pendingDeleteIds + id
+        // Una cuota arrastra la compra completa (ver TransactionsViewModel.delete).
+        val group = vm.deletionGroup(id)
+        pendingDeleteIds = pendingDeleteIds + group
         scope.launch {
             // finally: salir de la pantalla cancela la corrutina antes de que el snackbar termine;
             // el borrado se confirma igual salvo que el usuario haya tocado "Deshacer".
             var undone = false
             try {
                 undone = snackbarHostState.showSnackbar(
-                    message = "Movimiento eliminado",
+                    message = if (group.size > 1) "Compra a cuotas eliminada (${group.size} cuotas)" else "Movimiento eliminado",
                     actionLabel = "Deshacer",
                     duration = SnackbarDuration.Short,
                 ) == SnackbarResult.ActionPerformed
             } finally {
                 if (!undone) vm.delete(id)
-                pendingDeleteIds = pendingDeleteIds - id
+                pendingDeleteIds = pendingDeleteIds - group
             }
         }
     }
@@ -169,7 +162,7 @@ fun TransactionsScreen(
                                 value = query,
                                 onValueChange = { query = it },
                                 label = "Buscar",
-                                placeholder = "Descripción del movimiento",
+                                placeholder = "Nota, categoría o cuenta",
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
                         }
@@ -179,12 +172,15 @@ fun TransactionsScreen(
                             onSelect = { filter = it },
                             label = { it.label },
                         )
-                        MonthSelector(
-                            label = formatMesAnio(month, dateLocale),
-                            onPrev = { month = month.plus(DatePeriod(months = -1)) },
-                            onNext = { month = month.plus(DatePeriod(months = 1)) },
-                            onLabelClick = { month = LocalDate(today.year, today.month, 1) },
-                        )
+                        // Buscando se muestra todo el historial, así que el mes no aplica.
+                        if (query.isBlank()) {
+                            MonthSelector(
+                                label = formatMesAnio(month, dateLocale),
+                                onPrev = { month = month.plus(DatePeriod(months = -1)) },
+                                onNext = { month = month.plus(DatePeriod(months = 1)) },
+                                onLabelClick = { month = LocalDate(today.year, today.month, 1) },
+                            )
+                        }
                     }
                 }
                 when {
@@ -270,6 +266,27 @@ private fun TransactionsEmpty(filtered: Boolean, demoVm: DemoDataViewModel = koi
         subtitle = if (filtered) "Prueba con otra búsqueda, otro filtro o cambia de mes." else "Usa el botón + para registrar tu primer movimiento.",
     )
 }
+
+/** Movimientos visibles agrupados por día, del más reciente al más antiguo. Al buscar, en todo el
+ * historial; si no, solo el mes [period]. */
+private fun visibleDayGroups(
+    rows: List<TransactionRow>,
+    query: String,
+    period: Long,
+    hiddenIds: Set<Long>,
+    filter: TxFilter,
+    categoriesById: Map<Long, Category>,
+    accountsById: Map<Long, Account>,
+): List<Map.Entry<Long, List<TransactionRow>>> = rows.asSequence()
+    .filter { it.id !in hiddenIds }
+    .filter { query.isNotBlank() || periodOfEpochDay(it.date) == period }
+    .filter { filter.matches(it.kind) }
+    .filter { tx ->
+        val category = categoriesById[tx.categoryId]
+        matchesSearch(query, tx.note, category, category?.parentId?.let { categoriesById[it] }, accountsById[tx.accountId]?.name)
+    }
+    .groupBy { it.date }
+    .entries.sortedByDescending { it.key }
 
 /** Filtro por tipo de movimiento. */
 private enum class TxFilter(val label: String, private val kind: String?) {

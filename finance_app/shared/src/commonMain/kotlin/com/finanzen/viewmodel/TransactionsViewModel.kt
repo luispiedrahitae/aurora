@@ -182,6 +182,13 @@ class TransactionsViewModel(
      */
     fun delete(id: Long) {
         val tx = txRepo.byId(id)
+        // Una cuota no se borra sola: la puesta al día la volvía a crear en el siguiente arranque y no
+        // había forma de quitar una compra a cuotas hecha por error. Se borra la compra completa.
+        tx?.installmentPlanId?.let { planId ->
+            txRepo.deleteByPlan(planId)
+            planRepo.delete(planId)
+            return
+        }
         txRepo.delete(id)
         tx?.investmentId?.let { investId ->
             if (txRepo.contributionsForInvestment(investId).isEmpty()) investRepo.delete(investId)
@@ -192,6 +199,13 @@ class TransactionsViewModel(
                 scheduler.cancel(subId)
             }
         }
+    }
+
+    /** Movimientos que [delete] borra junto con [id]: todas las cuotas si es parte de una compra a
+     * cuotas, si no solo él. La pantalla los oculta mientras se puede deshacer. */
+    fun deletionGroup(id: Long): Set<Long> {
+        val planId = txRepo.byId(id)?.installmentPlanId ?: return setOf(id)
+        return txRepo.forPlan(planId).map { it.id }.toSet() + id
     }
 
     /** Motivo por el que un movimiento no se puede borrar directamente desde Movimientos. */

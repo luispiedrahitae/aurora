@@ -84,6 +84,43 @@ class Phase4ManagementTest {
     }
 
     @Test
+    fun compraACuotasAtrasadaSeRegistraAlGuardarYBorrarUnaCuotaBorraLaCompra() {
+        // Bug (cacería nov-2026): las cuotas ya vencidas de una compra con fecha pasada aparecían
+        // recién al reabrir la app; y borrar una cuota la hacía reaparecer en el siguiente arranque.
+        val db = freshDb()
+        seedIfEmpty(db)
+        val accVm = AccountsViewModel(AccountRepository(db), TransactionRepository(db), CardRepository(db), InstallmentPlanRepository(db), SubscriptionRepository(db), InvestmentRepository(db), SettingsRepository(db), NotificationScheduler())
+        val accId = accVm.addAccount(type = "CREDIT", name = "Visa", creditLimitMinor = 1_000_000L, interestRate = 0.0)!!
+        val txVm = TransactionsViewModel(
+            TransactionRepository(db), AccountRepository(db), CategoryRepository(db), CardRepository(db), InstallmentPlanRepository(db),
+            BudgetRepository(db), SettingsRepository(db), NotificationScheduler(), InvestmentRepository(db), SubscriptionRepository(db),
+        )
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val start = today.minus(DatePeriod(months = 2)) // hoy vence la cuota 3
+        txVm.save(
+            id = null,
+            accountId = accId,
+            categoryId = db.categoryQueries.selectByKind("EXPENSE").executeAsList().first().id,
+            amountMinor = 100_000,
+            kind = "EXPENSE",
+            note = "Nevera",
+            dateEpochDay = start.toEpochDays(),
+            installments = 6,
+        )
+        val cuotas = db.transactionQueries.selectAll().executeAsList().filter { it.note == "Nevera" }
+        assertEquals(3, cuotas.size)
+
+        assertEquals(cuotas.map { it.id }.toSet(), txVm.deletionGroup(cuotas[1].id))
+        txVm.delete(cuotas[1].id)
+
+        assertTrue(db.transactionQueries.selectAll().executeAsList().none { it.note == "Nevera" })
+        assertTrue(db.installmentPlanQueries.selectAll().executeAsList().isEmpty())
+        // La puesta al día (al abrir Cuentas) ya no la recrea.
+        AccountsViewModel(AccountRepository(db), TransactionRepository(db), CardRepository(db), InstallmentPlanRepository(db), SubscriptionRepository(db), InvestmentRepository(db), SettingsRepository(db), NotificationScheduler())
+        assertTrue(db.transactionQueries.selectAll().executeAsList().none { it.note == "Nevera" })
+    }
+
+    @Test
     fun gastoConCreditoYCuotasCreaPlanYRegistraSoloLaCuota1() {
         val db = freshDb()
         seedIfEmpty(db)
