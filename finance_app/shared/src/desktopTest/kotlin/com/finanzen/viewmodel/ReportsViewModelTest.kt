@@ -99,8 +99,8 @@ class ReportsViewModelTest {
 
     @Test
     fun presupuestosSoloSumanGastosEnLaMonedaBase() {
-        // Bug (cacerÃ­a nov-2026): computeBudgets sumaba 4.000 USD + 4.000 COP como 8.000 y tomaba la
-        // moneda de la primera transacciÃ³n. Ahora solo cuenta la moneda pedida (la base).
+        // Bug (cacería nov-2026): computeBudgets sumaba 4.000 USD + 4.000 COP como 8.000 y tomaba la
+        // moneda de la primera transacción. Ahora solo cuenta la moneda pedida (la base).
         val db = freshDb()
         seedIfEmpty(db)
         val cat = db.categoryQueries.selectByKind("EXPENSE").executeAsList().first()
@@ -108,7 +108,7 @@ class ReportsViewModelTest {
         val day = LocalDate(2026, 3, 10).toEpochDays()
         val txRepo = TransactionRepository(db)
         txRepo.add(accountId, cat.id, 4_000, "COP", day, "en pesos", "EXPENSE")
-        txRepo.add(accountId, cat.id, 4_000, "USD", day, "en dÃ³lares", "EXPENSE")
+        txRepo.add(accountId, cat.id, 4_000, "USD", day, "en dólares", "EXPENSE")
 
         val data = BudgetsViewModel.computeBudgets(
             budgets = emptyList(),

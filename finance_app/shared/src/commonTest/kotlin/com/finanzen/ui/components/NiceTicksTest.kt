@@ -17,6 +17,23 @@ class NiceTicksTest {
     }
 
     @Test
+    fun valoresNoFinitosONegativosNoRevientan() {
+        // Bug (cacería nov-2026): NaN lanzaba NoSuchElementException e Infinity no terminaba nunca.
+        assertEquals(listOf(0.0, 1.0), niceTicks(Double.NaN))
+        assertEquals(listOf(0.0, 1.0), niceTicks(Double.POSITIVE_INFINITY))
+        assertEquals(listOf(0.0, 1.0), niceTicks(-500.0))
+        assertEquals(listOf(0.0, 1.0), niceTicks(100.0, targetCount = 0))
+    }
+
+    @Test
+    fun escalaDelEjeSegunMagnitud() {
+        assertEquals(1.0, axisScale(999.0).divisor)
+        assertEquals("Miles de", axisScale(1_000.0).unit)
+        assertEquals("Millones de", axisScale(250_000_000.0).unit)
+        assertEquals("", axisScale(0.0).unit)
+    }
+
+    @Test
     fun siempreEmpiezaEnCeroYSuperaElMaximo() {
         listOf(0.37, 7.0, 12.5, 999.0, 1_234_567.0).forEach { max ->
             val ticks = niceTicks(max)

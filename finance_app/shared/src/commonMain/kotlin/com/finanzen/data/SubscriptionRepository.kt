@@ -42,6 +42,9 @@ class SubscriptionRepository(private val db: FinanzenDb) {
 
     fun byId(id: Long): Subscription? = db.subscriptionQueries.selectById(id).executeAsOneOrNull()
 
+    /** Ejecuta [body] en una transacción de la BD (todo o nada). */
+    fun <T> inTransaction(body: () -> T): T = db.transactionWithResult { body() }
+
     fun updateNextCharge(id: Long, nextChargeDateEpochDay: Long) = db.subscriptionQueries.updateNextCharge(nextChargeDateEpochDay, id)
 
     fun update(id: Long, name: String, amountMinor: Long, currency: String, accountId: Long?, frequency: String, intervalCount: Long) = db.subscriptionQueries.update(name, amountMinor, currency, accountId, frequency, intervalCount, id)

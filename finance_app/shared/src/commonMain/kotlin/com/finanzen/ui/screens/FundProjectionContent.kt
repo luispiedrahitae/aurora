@@ -105,7 +105,7 @@ private fun ProjectionHero(plan: FundPlan, main: ScenarioResult) {
 private fun ProjectionChartCard(plan: FundPlan, results: List<ScenarioResult>) {
     val chart = LocalFinanceColors.current.chart
     val decimals = currencyDecimals(plan.currency)
-    val maxMajor = results.maxOf { it.projection.finalBalanceMinor } / 10.0.pow(decimals)
+    val maxMajor = results.maxOf { it.projection.peakMinor } / 10.0.pow(decimals)
     val scale = axisScale(maxMajor)
     val toAxis = { minor: Long -> minor / 10.0.pow(decimals) / scale.divisor }
     val reference = results.first().projection

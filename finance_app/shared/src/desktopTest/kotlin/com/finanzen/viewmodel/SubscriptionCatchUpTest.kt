@@ -84,4 +84,27 @@ class SubscriptionCatchUpTest {
 
         assertEquals(txsTrasPrimeraCorrida, txRepo.all().size)
     }
+
+    @Test
+    fun runForConUnaCopiaDesactualizadaNoCobraDosVeces() {
+        // Bug (cacería nov-2026): la pantalla de Suscripciones y el arranque de la app llaman runFor con
+        // su propia copia de la fila. Con una copia vieja, la segunda llamada volvía a cobrar todo.
+        val db = freshDb()
+        db.currencyQueries.upsert("USD", "$", 2, 1.0, "US Dollar", ".", ",")
+        val accountId = AccountRepository(db).add("Efectivo", "CASH", "USD")
+        val subsRepo = SubscriptionRepository(db)
+        val txRepo = TransactionRepository(db)
+        val catchUp = SubscriptionCatchUp(subsRepo, AccountRepository(db), txRepo, NotificationScheduler())
+        val id = subsRepo.add(
+            name = "Gimnasio", amountMinor = 5_000, currency = "USD", categoryId = anyCategoryId(db), accountId = accountId,
+            frequency = "DAILY", intervalCount = 1, nextChargeDateEpochDay = todayEpochDay() - 2, remindDaysBefore = 1,
+        )
+        val copiaVieja = subsRepo.byId(id)!!
+
+        catchUp.runFor(copiaVieja)
+        catchUp.runFor(copiaVieja)
+
+        assertEquals(3, txRepo.all().count { it.subscriptionId == id }) // hace 2 días, ayer y hoy
+        assertEquals(todayEpochDay() + 1, subsRepo.byId(id)!!.nextChargeDate)
+    }
 }

@@ -18,6 +18,18 @@ class FundProjectionTest {
     }
 
     @Test
+    fun techoDelGraficoCubreLoAportadoConRentabilidadNegativa() {
+        // Bug (cacería nov-2026): el eje y del gráfico usaba solo el saldo final; con tasa negativa lo
+        // aportado (y el saldo inicial) quedaban por encima del techo y la línea se salía del gráfico.
+        val p = FundProjector.project(ProjectionInput(initialMinor = 1_000_000, monthlyMinor = 100_000, months = 24, annualRate = -0.3, adminFee = 0.0))
+        assertTrue(p.finalBalanceMinor < p.contributedMinor)
+        assertEquals(p.contributedMinor, p.peakMinor)
+        val soloInicial = FundProjector.project(ProjectionInput(initialMinor = 1_000_000, monthlyMinor = 0, months = 12, annualRate = -0.2, adminFee = 0.0))
+        assertEquals(1_000_000, soloInicial.peakMinor)
+        assertTrue(p.points.all { it.balanceMinor <= p.peakMinor && it.contributedMinor <= p.peakMinor })
+    }
+
+    @Test
     fun aportadoYRendimiento() {
         val p = FundProjector.project(example(0.09))
         assertEquals(65_000_000, p.contributedMinor)

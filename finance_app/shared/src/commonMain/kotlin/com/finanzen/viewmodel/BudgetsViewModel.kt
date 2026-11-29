@@ -77,7 +77,7 @@ class BudgetsViewModel(
 
         private fun monthOf(epochDay: Long): Long = LocalDate.fromEpochDays(epochDay.toInt()).let { (it.year * 100 + it.month.number).toLong() }
 
-        /** Solo cuenta gastos en [currency] (la moneda base): sumar monedas distintas sin conversiÃ³n
+        /** Solo cuenta gastos en [currency] (la moneda base): sumar monedas distintas sin conversión
          * daba totales sin sentido (100 USD + 100.000 COP). Mismo criterio que el Resumen. */
         internal fun computeBudgets(
             budgets: List<Budget>,

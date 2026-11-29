@@ -92,7 +92,8 @@ fun LineChart(
         val yMax = yTicks.maxOfOrNull { it.value }?.takeIf { it > 0 } ?: 1.0
         val lastIndex = (series.maxOfOrNull { it.values.size } ?: 1) - 1
         val xOf = { i: Double -> plot.left + (plot.width * (i / max(lastIndex, 1))).toFloat() }
-        val yOf = { v: Double -> plot.bottom - (plot.height * (v / yMax)).toFloat() }
+        // Acotado como en BarChart: un valor fuera de las marcas no se dibuja fuera del lienzo.
+        val yOf = { v: Double -> plot.bottom - (plot.height * (v.coerceIn(0.0, yMax) / yMax)).toFloat() }
 
         drawYGrid(yTicks, yOf, plot, gridColor, measurer, style)
         drawLine(axisColor, Offset(plot.left, plot.bottom), Offset(plot.right, plot.bottom), 1.dp.toPx())
@@ -211,7 +212,8 @@ fun MagnitudeBar(fraction: Float, color: Color, modifier: Modifier = Modifier, h
  * con unas [targetCount] divisiones. Puro para poder probarlo.
  */
 fun niceTicks(maxValue: Double, targetCount: Int = DEFAULT_TICKS): List<Double> {
-    if (maxValue <= 0.0) return listOf(0.0, 1.0)
+    // NaN lanzaba en NICE_STEPS.first e Infinity dejaba la secuencia en un ciclo sin fin.
+    if (!maxValue.isFinite() || maxValue <= 0.0 || targetCount <= 0) return listOf(0.0, 1.0)
     val rough = maxValue / targetCount
     val magnitude = 10.0.pow(floor(log10(rough)))
     val step = NICE_STEPS.first { it * magnitude >= rough } * magnitude

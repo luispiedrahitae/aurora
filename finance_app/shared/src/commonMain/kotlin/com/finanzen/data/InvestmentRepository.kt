@@ -53,6 +53,9 @@ class InvestmentRepository(private val db: FinanzenDb) {
 
     fun byId(id: Long): Investment? = db.investmentQueries.selectById(id).executeAsOneOrNull()
 
+    /** Ejecuta [body] en una transacción de la BD (todo o nada). */
+    fun <T> inTransaction(body: () -> T): T = db.transactionWithResult { body() }
+
     fun updateNextContribution(id: Long, next: Long) = db.investmentQueries.updateNextContribution(next, id)
 
     fun update(

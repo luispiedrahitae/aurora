@@ -26,24 +26,34 @@ class SubscriptionCatchUp(
         subsRepo.activeNow().forEach { runFor(it) }
     }
 
-    fun runFor(s: Subscription) {
+    /**
+     * [snapshot] puede venir desactualizado (la pantalla y el arranque de la app lo llaman cada uno
+     * con su copia): por eso se relee la fila y se cobra dentro de una sola transacción. Antes, dos
+     * llamadas con la misma copia cobraban dos veces, y un fallo a mitad dejaba cobros registrados
+     * sin avanzar la fecha (se repetían en el siguiente arranque).
+     */
+    fun runFor(snapshot: Subscription) {
         val today = todayEpochDay()
-        val due = RecurrenceSchedule.occurrencesDueUpTo(s.nextChargeDate, today, s.frequency, s.intervalCount)
-        due.dates.forEach { chargeDay ->
-            txRepo.add(
-                accountId = s.accountId ?: accountRepo.ensureAny().id,
-                categoryId = s.categoryId,
-                amountMinor = s.amountMinor,
-                currency = s.currency,
-                epochDay = chargeDay,
-                note = s.name,
-                kind = "EXPENSE",
-                subscriptionId = s.id,
-            )
-        }
-        if (due.next != s.nextChargeDate) {
-            subsRepo.updateNextCharge(s.id, due.next)
-        }
+        val (s, next) = subsRepo.inTransaction {
+            val current = subsRepo.byId(snapshot.id)?.takeIf { it.active == 1L } ?: return@inTransaction null
+            val due = RecurrenceSchedule.occurrencesDueUpTo(current.nextChargeDate, today, current.frequency, current.intervalCount)
+            due.dates.forEach { chargeDay ->
+                txRepo.add(
+                    accountId = current.accountId ?: accountRepo.ensureAny().id,
+                    categoryId = current.categoryId,
+                    amountMinor = current.amountMinor,
+                    currency = current.currency,
+                    epochDay = chargeDay,
+                    note = current.name,
+                    kind = "EXPENSE",
+                    subscriptionId = current.id,
+                )
+            }
+            if (due.next != current.nextChargeDate) {
+                subsRepo.updateNextCharge(current.id, due.next)
+            }
+            current to due.next
+        } ?: return
         // Se reprograma siempre (no solo cuando avanza la fecha) para que una suscripción recién
         // creada con fecha futura también tenga su primer recordatorio agendado: scheduleReminder
         // es idempotente (WorkManager con ExistingWorkPolicy.REPLACE en Android), así que no hay
@@ -52,7 +62,7 @@ class SubscriptionCatchUp(
             id = s.id,
             title = s.name,
             body = "Próximo cobro en ${s.remindDaysBefore} día(s)",
-            atEpochDay = due.next - s.remindDaysBefore,
+            atEpochDay = next - s.remindDaysBefore,
         )
     }
 

@@ -57,6 +57,10 @@ data class FundProjection(val points: List<ProjectionPoint>) {
     /** Lo que ganaste por encima de lo aportado (negativo si el fondo pierde). */
     val yieldMinor: Long get() = finalBalanceMinor - contributedMinor
 
+    /** El valor más alto de toda la serie (saldo o aportado): el techo del eje y del gráfico. Con
+     * rentabilidad negativa el saldo baja y lo aportado termina por encima del saldo final. */
+    val peakMinor: Long get() = points.maxOf { maxOf(it.balanceMinor, it.contributedMinor) }
+
     /** Un punto por año cumplido, más el último mes si el plazo no es un número entero de años. */
     fun yearly(): List<ProjectionPoint> = points.filter { it.month > 0 && (it.month % MONTHS_PER_YEAR == 0 || it.month == last.month) }
 }

@@ -103,6 +103,12 @@ class InvestmentsViewModel(
     /** Registra como gasto cada aporte vencido y avanza la fecha hasta dejarla en el futuro. Idempotente. */
     private fun postDueContributions() {
         val today = todayEpochDay()
+        // Todo o nada: un fallo a mitad dejaba aportes registrados sin avanzar la fecha, y el
+        // siguiente arranque los repetía.
+        investRepo.inTransaction { postDueContributionsUpTo(today) }
+    }
+
+    private fun postDueContributionsUpTo(today: Long) {
         investRepo.openNow().forEach { inv ->
             val frequency = inv.frequency
             val interval = inv.intervalCount
