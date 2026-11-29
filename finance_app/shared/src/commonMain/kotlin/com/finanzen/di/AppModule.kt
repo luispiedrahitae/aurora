@@ -19,6 +19,7 @@ import com.finanzen.platform.DriverFactory
 import com.finanzen.viewmodel.AccountsViewModel
 import com.finanzen.viewmodel.BackupViewModel
 import com.finanzen.viewmodel.BudgetsViewModel
+import com.finanzen.viewmodel.CardCatchUp
 import com.finanzen.viewmodel.CategoriesViewModel
 import com.finanzen.viewmodel.DashboardViewModel
 import com.finanzen.viewmodel.DemoDataViewModel
@@ -60,6 +61,10 @@ val sharedModule: Module = module {
         SubscriptionCatchUp(get(), get(), get(), get()).also { it.run() }
     }
     single { InvestmentRepository(get()) }
+    // Cuotas vencidas y recordatorios de tarjeta al arrancar (antes solo al abrir Cuentas).
+    single(createdAtStart = true) {
+        CardCatchUp(get(), get(), get(), get(), get(), get()).also { it.run() }
+    }
     single { SecurityRepository(get()) }
     single { SettingsRepository(get()) }
     single { BudgetRepository(get()) }

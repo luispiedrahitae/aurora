@@ -14,17 +14,13 @@ import com.finanzen.db.Card
 import com.finanzen.db.InstallmentPlan
 import com.finanzen.db.TransactionRow
 import com.finanzen.domain.InstallmentMath
-import com.finanzen.domain.daysInMonth
 import com.finanzen.platform.NotificationScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 
@@ -39,10 +35,11 @@ class AccountsViewModel(
     private val scheduler: NotificationScheduler,
 ) : ViewModel() {
 
+    private val cardCatchUp = CardCatchUp(accountRepo, cardRepo, planRepo, txRepo, settingsRepo, scheduler)
+
     init {
-        // ponytail: catch-up al abrir Cuentas; subir a app-start si se requiere puntualidad estricta
-        // (mismo enfoque que SubscriptionsViewModel.postDueCharges()).
-        postDueInstallments()
+        // También corre al arrancar la app (AppModule); aquí cubre lo que venció con la app abierta.
+        cardCatchUp.postDueInstallments()
     }
 
     val accounts: StateFlow<List<Account>> =
@@ -127,7 +124,7 @@ class AccountsViewModel(
                 dueDay = dueDay,
                 interestRate = interestRate,
             )
-            scheduleCardReminders(accountId, name.trim(), cutoffDay, dueDay)
+            cardCatchUp.scheduleReminders(accountId, name.trim(), cutoffDay, dueDay)
             accountId
         } else {
             val currency = settingsRepo.baseCurrency()
@@ -143,30 +140,6 @@ class AccountsViewModel(
             }
             accountId
         }
-    }
-
-    /**
-     * Programa recordatorios de corte/pago si el usuario los habilitó en opciones.
-     * `// ponytail:` one-shot a la próxima ocurrencia del día; la recurrencia mensual real se añade
-     * reprogramando al abrir la app si hace falta.
-     */
-    private fun scheduleCardReminders(accountId: Long, name: String, cutoffDay: Long?, dueDay: Long?) {
-        if (!settingsRepo.cardNotificationsEnabled()) return
-        cutoffDay?.let { scheduler.scheduleReminder(CUTOFF_NOTIF_BASE + accountId, "Corte de $name", "Hoy es el corte de tu tarjeta.", nextDayOfMonthEpoch(it.toInt())) }
-        dueDay?.let { scheduler.scheduleReminder(DUE_NOTIF_BASE + accountId, "Pago de $name", "Hoy vence el pago de tu tarjeta.", nextDayOfMonthEpoch(it.toInt())) }
-    }
-
-    /** Próxima fecha (epoch day) con ese día del mes, contando desde hoy. Acota a la duración del mes. */
-    private fun nextDayOfMonthEpoch(day: Int): Long {
-        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        fun candidate(base: LocalDate): LocalDate {
-            val first = LocalDate(base.year, base.month, 1)
-            val len = first.daysInMonth()
-            return LocalDate(base.year, base.month, day.coerceIn(1, len))
-        }
-        val thisMonth = candidate(today)
-        val target = if (thisMonth >= today) thisMonth else candidate(today.plus(DatePeriod(months = 1)))
-        return target.toEpochDays()
     }
 
     /**
@@ -224,38 +197,10 @@ class AccountsViewModel(
         }
     }
 
-    fun updateCard(cardId: Long, creditLimitMinor: Long?, cutoffDay: Long?, dueDay: Long?, interestRate: Double?) = cardRepo.updateCreditTerms(cardId, creditLimitMinor, cutoffDay, dueDay, interestRate)
-
-    /**
-     * Genera las cuotas 2..N pendientes de cada plan activo hasta el mes actual (mismo patrón que
-     * `SubscriptionsViewModel.postDueCharges()`). La cuota 1 ya se registró al crear el plan
-     * (`TransactionsViewModel.maybeCreatePlan`); esto solo pone al día los meses siguientes.
-     */
-    private fun postDueInstallments() {
-        val today = todayEpochDay()
-        val accountsById = accountRepo.allIncludingArchived().associateBy { it.id }
-        cardRepo.all().forEach { card ->
-            val account = accountsById[card.accountId] ?: return@forEach
-            planRepo.activeByCard(card.id).forEach { plan ->
-                val target = (InstallmentMath.elapsedInstallments(plan.startDate, today, plan.installments) + 1)
-                    .coerceAtMost(plan.installments)
-                val posted = txRepo.countForPlan(plan.id)
-                if (posted < target) {
-                    for (i in posted until target) {
-                        txRepo.add(
-                            accountId = account.id,
-                            categoryId = plan.categoryId,
-                            amountMinor = InstallmentMath.installmentAmountMinor(plan.totalAmountMinor, plan.installments, plan.interestRate, i),
-                            currency = account.currency,
-                            epochDay = InstallmentMath.installmentDueDate(plan.startDate, i),
-                            note = plan.description,
-                            kind = "EXPENSE",
-                            installmentPlanId = plan.id,
-                        )
-                    }
-                }
-            }
-        }
+    fun updateCard(cardId: Long, creditLimitMinor: Long?, cutoffDay: Long?, dueDay: Long?, interestRate: Double?) {
+        cardRepo.updateCreditTerms(cardId, creditLimitMinor, cutoffDay, dueDay, interestRate)
+        // Al cambiar el día de corte o pago, el aviso ya programado quedaba en la fecha vieja.
+        cardCatchUp.rescheduleReminders()
     }
 
     /**
@@ -273,10 +218,6 @@ class AccountsViewModel(
     private fun todayEpochDay(): Long = Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays()
 
     companion object {
-        // Offsets para que los ids de notificación de tarjeta no choquen entre sí ni con otros.
-        private const val CUTOFF_NOTIF_BASE = 2_000_000L
-        private const val DUE_NOTIF_BASE = 3_000_000L
-
         /** Agrupación pura y testeable (mismo criterio que Transaction.sq:selectByAccount). */
         fun groupByAccount(txs: List<TransactionRow>): Map<Long, List<TransactionRow>> = txs.groupBy { it.accountId }
 
