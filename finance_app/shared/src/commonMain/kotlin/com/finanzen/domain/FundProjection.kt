@@ -74,6 +74,10 @@ object ProjectionLimits {
     const val MIN_RATE = -0.5
     const val MAX_RATE = 1.0
     const val MAX_FEE = 0.2
+
+    /** Techo del saldo proyectado (unidades mínimas): deja margen para sumar aportado, rendimiento y
+     * comisiones en Long sin desbordar (Long.MAX_VALUE ≈ 9,2 × 10¹⁸). */
+    const val MAX_BALANCE_MINOR = 1e17
 }
 
 /**
@@ -132,6 +136,16 @@ object FundProjector {
         if (input.annualRate !in ProjectionLimits.MIN_RATE..ProjectionLimits.MAX_RATE) add("La rentabilidad debe estar entre −50 % y 100 % anual.")
         if (input.adminFee !in 0.0..ProjectionLimits.MAX_FEE) add("La comisión de administración debe estar entre 0 % y 20 %.")
         if (input.contributionFee !in 0.0..ProjectionLimits.MAX_FEE) add("La comisión por aporte debe estar entre 0 % y 20 %.")
+        if (isEmpty() && upperBoundMinor(input) > ProjectionLimits.MAX_BALANCE_MINOR) {
+            add("Con esa rentabilidad y ese plazo el saldo es demasiado grande para calcularlo. Baja la tasa o el plazo.")
+        }
+    }
+
+    /** Cota superior del saldo final: todo lo aportado creciendo el plazo completo, sin comisiones.
+     * Antes, 100 % anual a 50 años con 1.000.000 al mes desbordaba Long y mostraba cifras sin sentido. */
+    private fun upperBoundMinor(input: ProjectionInput): Double {
+        val growth = (1 + input.annualRate.coerceAtLeast(0.0)).pow(input.months / MONTHS_PER_YEAR.toDouble())
+        return (input.initialMinor.toDouble() + input.monthlyMinor.toDouble() * input.months) * growth
     }
 
     private fun point(month: Int, contributed: Double, balance: Double, fees: Double) = ProjectionPoint(month, contributed.roundToLong(), balance.roundToLong(), fees.roundToLong())

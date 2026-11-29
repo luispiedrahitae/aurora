@@ -31,4 +31,26 @@ class InvestmentContributeTest {
         assertEquals(listOf(fondoAcc, otraAcc, fondoAcc).sorted(), aportes.map { it.accountId }.sorted())
         assertEquals(setOf("Aporte: Fondo"), aportes.map { it.note }.toSet())
     }
+
+    @Test
+    fun cerrarConLaCuentaBorradaIgualRegistraElRetiroFinal() {
+        // Bug (cacería nov-2026): si la cuenta del fondo ya no existía, withdraw() no hacía nada y el
+        // cierre guardaba un rendimiento de −10.000 en vez de +2.000.
+        val db = FinanzenDb(JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY).also { FinanzenDb.Schema.create(it) })
+        seedIfEmpty(db)
+        val accountRepo = AccountRepository(db)
+        val fondoAcc = accountRepo.add("Ahorros", "SAVINGS", "USD")
+        accountRepo.add("Otra", "SAVINGS", "USD")
+        val vm = InvestmentsViewModel(InvestmentRepository(db), accountRepo, TransactionRepository(db), SettingsRepository(db), CategoryRepository(db))
+        vm.addInvestment("Fondo", 10_000, fondoAcc, periodic = false, frequency = null, intervalCount = null, startEpochDay = 20_000)
+        val invId = db.investmentQueries.selectAll().executeAsList().single().id
+        db.investmentQueries.clearAccount(fondoAcc) // como al borrar la cuenta
+
+        vm.closeInvestment(invId, 12_000, closedDate = 20_100)
+
+        val retiro = db.transactionQueries.selectAll().executeAsList().single { it.investmentId == invId && it.kind == "INCOME" }
+        assertEquals(12_000, retiro.amountMinor)
+        assertEquals(20_100, retiro.date) // el retiro final lleva la fecha de cierre
+        assertEquals(2_000, db.investmentQueries.selectById(invId).executeAsOne().yieldMinor)
+    }
 }

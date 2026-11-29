@@ -160,7 +160,11 @@ class InvestmentsViewModel(
      */
     fun withdraw(id: Long, amountMinor: Long, epochDay: Long = todayEpochDay()) {
         val inv = investRepo.byId(id) ?: return
-        val account = accountRepo.all().firstOrNull { it.id == inv.accountId } ?: return
+        // Si la cuenta del fondo se archivó o se borró, el retiro va a otra cuenta en vez de perderse:
+        // antes se descartaba en silencio y closeInvestment cerraba con un rendimiento sin el retiro.
+        val account = accountRepo.allIncludingArchived().firstOrNull { it.id == inv.accountId }
+            ?: accountRepo.all().firstOrNull { it.currency == inv.currency }
+            ?: accountRepo.ensureAny()
         txRepo.add(
             accountId = account.id,
             categoryId = inv.categoryId,
@@ -180,7 +184,7 @@ class InvestmentsViewModel(
      * que aportado = retirado − rendimiento sigue valiendo también para las cerradas antiguas.
      */
     fun closeInvestment(id: Long, finalWithdrawalMinor: Long, closedDate: Long = todayEpochDay()) {
-        if (finalWithdrawalMinor > 0) withdraw(id, finalWithdrawalMinor)
+        if (finalWithdrawalMinor > 0) withdraw(id, finalWithdrawalMinor, closedDate)
         val totals = fundTotals(txRepo.contributionsForInvestment(id))
         investRepo.close(id, totals.withdrawnMinor, closedDate, FundLedger.yieldMinor(totals.withdrawnMinor, totals.contributedMinor))
     }

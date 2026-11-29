@@ -54,7 +54,9 @@ fun FundSimulationScreen(simulationId: Long?, onBack: () -> Unit, vm: FundSimula
     val saved by vm.simulations.collectAsState()
     var plan by remember { mutableStateOf(simulationId?.let(vm::byId) ?: vm.newPlan()) }
     var savedPlan by remember { mutableStateOf(plan.takeIf { it.id != null }) }
-    var stack by remember { mutableStateOf(listOf(if (plan.id != null) FundStep.Projection else FundStep.Form)) }
+    // Una guardada que ya no es válida (p. ej. tras cambiar la moneda base o restaurar una copia)
+    // abre en el formulario: proyectarla lanzaba y cerraba la app.
+    var stack by remember { mutableStateOf(listOf(if (plan.id != null && plan.validate().isEmpty()) FundStep.Projection else FundStep.Form)) }
     var confirmDelete by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -96,7 +98,11 @@ fun FundSimulationScreen(simulationId: Long?, onBack: () -> Unit, vm: FundSimula
 
                 FundStep.Compare -> {
                     SubScreenHeader("Comparar fondos", onBack = goBack)
-                    FundCompareContent(plan = plan, others = saved.filter { it.id != plan.id })
+                    // Solo comparables: válidas y en la misma moneda (las cifras se muestran en la de [plan]).
+                    FundCompareContent(
+                        plan = plan,
+                        others = saved.filter { it.id != plan.id && it.currency == plan.currency && it.validate().isEmpty() },
+                    )
                 }
             }
         }

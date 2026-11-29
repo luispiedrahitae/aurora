@@ -30,6 +30,20 @@ class FundProjectionTest {
     }
 
     @Test
+    fun saldoQueNoCabeEnLongEsUnErrorDeValidacion() {
+        // Bug (cacería nov-2026): 100 % anual a 50 años con 1.000.000 al mes desbordaba Long.
+        val enorme = ProjectionInput(initialMinor = 0, monthlyMinor = 1_000_000, months = 600, annualRate = 1.0)
+        assertTrue(FundProjector.validate(enorme).isNotEmpty())
+        assertFailsWith<IllegalArgumentException> { FundProjector.project(enorme) }
+        // Un caso alto pero razonable sigue siendo válido y no desborda.
+        val alto = ProjectionInput(initialMinor = 50_000_000, monthlyMinor = 2_000_000, months = 600, annualRate = 0.15, adminFee = 0.01)
+        assertTrue(FundProjector.validate(alto).isEmpty())
+        val p = FundProjector.project(alto)
+        assertTrue(p.finalBalanceMinor in 1 until Long.MAX_VALUE / 4)
+        assertTrue(FundProjector.feeCostMinor(alto) > 0)
+    }
+
+    @Test
     fun aportadoYRendimiento() {
         val p = FundProjector.project(example(0.09))
         assertEquals(65_000_000, p.contributedMinor)

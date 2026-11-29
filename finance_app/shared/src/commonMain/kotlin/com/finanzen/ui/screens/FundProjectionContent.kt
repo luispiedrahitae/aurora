@@ -400,7 +400,8 @@ private fun timeTicks(months: Int): List<AxisTick> {
     return (0..years step step).map { AxisTick((it * MONTHS_IN_YEAR).toDouble(), it.toString()) }
 }
 
-private fun termLabel(months: Int): String = when {
+/** Plazo legible: "1 año", "10 años", "6 meses", "18 meses". */
+internal fun termLabel(months: Int): String = when {
     months % MONTHS_IN_YEAR == 0 -> (months / MONTHS_IN_YEAR).let { if (it == 1) "1 año" else "$it años" }
     else -> if (months == 1) "1 mes" else "$months meses"
 }

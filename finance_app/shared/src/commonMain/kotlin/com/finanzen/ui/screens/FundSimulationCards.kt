@@ -48,14 +48,21 @@ internal fun SavedSimulations(simulations: List<FundPlan>, onOpen: (Long) -> Uni
         GroupCard {
             simulations.forEachIndexed { i, plan ->
                 if (i > 0) RowDivider()
-                val finalBalance = remember(plan) { FundProjector.project(plan.mainScenario().second).finalBalanceMinor }
-                val years = plan.months / MONTHS_IN_YEAR
+                // Nulo si la guardada ya no es válida: proyectarla lanzaba y cerraba la app.
+                val finalBalance = remember(plan) { plan.takeIf { it.validate().isEmpty() }?.let { FundProjector.project(it.mainScenario().second).finalBalanceMinor } }
                 ListRow(
                     title = plan.name,
-                    subtitle = "${money.format(plan.monthlyMinor, plan.currency)} al mes · $years ${if (years == 1) "año" else "años"} · " +
+                    // termLabel: con años enteros "6 meses" se mostraba como "0 años".
+                    subtitle = "${money.format(plan.monthlyMinor, plan.currency)} al mes · ${termLabel(plan.months)} · " +
                         "${formatPercent(plan.mainRate)} anual",
                     onClick = { plan.id?.let(onOpen) },
-                    trailing = { MoneyText(finalBalance, plan.currency, style = LocalSageType.current.amountMd) },
+                    trailing = {
+                        if (finalBalance != null) {
+                            MoneyText(finalBalance, plan.currency, style = LocalSageType.current.amountMd)
+                        } else {
+                            Text("Revisar", style = LocalSageType.current.label, color = MaterialTheme.colorScheme.error)
+                        }
+                    },
                 )
             }
         }
