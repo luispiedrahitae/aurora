@@ -259,6 +259,20 @@ quedan en una línea y "Ocultar montos" tapa todo el Resumen.
 Revisado sin bugs: `kpiDelta` con periodo anterior en 0, `MovementKind` (incluye ADJUSTMENT),
 recordatorio de suscripción con fecha pasada.
 
+**Tercera pasada (2026-11-29)** — decisiones del usuario: borrar una cuota borra la compra
+completa; la búsqueda cubre todo el historial.
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| Borrar una cuota: volvía en el siguiente arranque; no había forma de quitar una compra a cuotas | se borra la compra completa (plan + cuotas), con aviso y "Deshacer" | `Phase4ManagementTest.compraACuotasAtrasada…` |
+| Compra a cuotas con fecha pasada: las cuotas vencidas aparecían recién al reabrir la app | puesta al día al guardar | (misma prueba) |
+| Búsqueda solo en la nota (un gasto sin nota no aparecía) y solo en el mes | nota, subcategoría, categoría y cuenta, sin tildes; todo el historial | `TransactionSearchTest` |
+| Cabecera de cada día en Movimientos sumaba monedas | `dayNetMinor` | `DayNetTest` |
+| Avisos de tarjeta: apagarlos no cancelaba los programados; borrar/archivar la tarjeta los dejaba sonando | cancelar/reprogramar en Ajustes y Cuentas | revisión en código (el programador es de plataforma) |
+
+Revisado sin bugs: restauración de copia de seguridad (remapeo de ids, incluye fondos y
+presupuestos), renombrar y borrar categorías.
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
