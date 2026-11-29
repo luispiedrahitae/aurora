@@ -284,6 +284,16 @@ Revisado sin bugs: validación del formulario de suscripción/inversión, desglo
 PIN (hash con sal, bloqueo exponencial). Nota (no es bug de cálculo): los datos de ejemplo usan
 rangos pensados en USD, así que en COP salen montos chicos.
 
+**Quinta pasada (2026-11-29)**
+
+| Bug | Arreglo | Prueba |
+|---|---|---|
+| Transferencia o pago de tarjeta entre cuentas de monedas distintas: 100 USD llegaban como 10.000 COP (solo posible con cuentas de una copia multi-moneda) | destino/origen limitado a la misma moneda + validación | `TransactionSearchTest.transferirSoloA…` |
+
+Revisado sin bugs: cupo usado de tarjeta (deuda + cuotas por facturar), lectura de porcentajes del
+formulario de fondos (NaN/Infinity rechazados por el rango), % de rendimiento de inversiones con
+aportado 0, regresiones de las pasadas anteriores (260+ pruebas en verde).
+
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
