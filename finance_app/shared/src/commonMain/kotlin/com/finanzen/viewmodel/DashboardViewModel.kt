@@ -234,7 +234,8 @@ class DashboardViewModel(
             // Costo recurrente mensual de las suscripciones activas: en modo AÑO se anualiza (× 12)
             // en vez de sumar el gasto histórico por transacción, para tener una sola fuente de
             // cálculo (el repositorio de suscripciones) en ambos modos.
-            val subscriptionMonthlyCost = computeSubscriptionMonthlyCost(subscriptions)
+            // Solo las de la moneda base, como el resto del Resumen (no se suman monedas distintas).
+            val subscriptionMonthlyCost = computeSubscriptionMonthlyCost(subscriptions.filter { it.currency == baseCurrency })
             val subscriptionCost = when (mode) {
                 PeriodMode.MONTH -> subscriptionMonthlyCost
                 PeriodMode.YEAR -> subscriptionMonthlyCost * 12

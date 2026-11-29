@@ -271,9 +271,11 @@ fun AccountsTabScreen(
                 }
                 ScreenList(gap = spacing.xl, bottomPadding = FabClearance) {
                     item(key = "summary") {
-                        val cash = nonCreditAccounts.sumOf { balances[it.id] ?: it.openingBalanceMinor }
-                        val debt = creditAccounts.sumOf { balances[it.id] ?: it.openingBalanceMinor }
-                        AccountsSummary(cash, debt, vm.baseCurrency)
+                        // Totales solo en la moneda base (se muestran en ella; no se suman monedas).
+                        val base = vm.baseCurrency
+                        val cash = nonCreditAccounts.filter { it.currency == base }.sumOf { balances[it.id] ?: it.openingBalanceMinor }
+                        val debt = creditAccounts.filter { it.currency == base }.sumOf { balances[it.id] ?: it.openingBalanceMinor }
+                        AccountsSummary(cash, debt, base)
                     }
                     item(key = "month") {
                         Column {

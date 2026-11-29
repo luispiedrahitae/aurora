@@ -220,13 +220,16 @@ fun InvestmentsScreen(
             ScreenList(bottomPadding = FabClearance) {
                 if (open.isNotEmpty()) {
                     item(key = "summary") {
-                        val all = open.map { InvestmentsViewModel.fundTotals(contributionsByInvestment[it.id].orEmpty()) }
+                        // Solo fondos en la moneda base: antes se sumaban todas las monedas y se mostraban
+                        // con la moneda del primer fondo.
+                        val base = vm.baseCurrency
+                        val all = open.filter { it.currency == base }.map { InvestmentsViewModel.fundTotals(contributionsByInvestment[it.id].orEmpty()) }
                         val net = all.sumOf { it.contributedMinor - it.withdrawnMinor }
                         val periodic = open.count { it.periodic == 1L }
                         FinanceCard(Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Overline("Aportado en tus fondos")
-                                MoneyText(net, open.first().currency, style = LocalSageType.current.amountHero)
+                                MoneyText(net, base, style = LocalSageType.current.amountHero)
                                 Text(
                                     "${open.size} ${if (open.size == 1) "fondo abierto" else "fondos abiertos"}" +
                                         if (periodic > 0) " · $periodic con aporte periódico" else "",

@@ -101,6 +101,24 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun costoDeSuscripcionesSoloCuentaLaMonedaBase() {
+        // Bug (cacería nov-2026): el costo mensual sumaba 15 USD + 40.000 COP como un solo número.
+        fun sub(id: Long, amount: Long, currency: String) = com.finanzen.db.Subscription(id, "s$id", amount, currency, 1, null, "MONTHLY", 5, 0, 1, 1)
+        val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+        val data = DashboardViewModel.computeDashboard(
+            txs = emptyList(),
+            accounts = emptyList(),
+            cats = emptyList(),
+            subscriptions = listOf(sub(1, 1_500, "USD"), sub(2, 40_000, "COP")),
+            mode = PeriodMode.MONTH,
+            month = LocalDate(today.year, today.month, 1),
+            year = today.year,
+            baseCurrency = "USD",
+        )
+        assertEquals(1_500, data.subscriptionCostMinor)
+    }
+
+    @Test
     fun cuentaArchivadaNoSumaEnBalanceTotal() {
         val db = freshDb()
         seedIfEmpty(db)
