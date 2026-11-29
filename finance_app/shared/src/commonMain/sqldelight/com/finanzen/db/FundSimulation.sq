@@ -37,3 +37,10 @@ DELETE FROM FundSimulation WHERE id = ?;
 
 lastInsertRowId:
 SELECT last_insert_rowid();
+
+-- Cambio de moneda base (SettingsRepository.setBaseCurrency): re-etiqueta y reescala por decimales.
+setAllCurrency:
+UPDATE FundSimulation SET currency = :newCode,
+    initialMinor = (initialMinor * :mult) / :div,
+    monthlyMinor = (monthlyMinor * :mult) / :div
+WHERE currency = :oldCode;

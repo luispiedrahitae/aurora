@@ -6,6 +6,7 @@ import com.finanzen.data.BudgetSummaryRow
 import com.finanzen.data.CategoryRepository
 import com.finanzen.data.InvestmentRepository
 import com.finanzen.data.ReportBuilder
+import com.finanzen.data.SettingsRepository
 import com.finanzen.data.SubscriptionRepository
 import com.finanzen.db.Budget
 import com.finanzen.db.Category
@@ -50,6 +51,7 @@ class ReportsViewModel(
     private val investRepo: InvestmentRepository,
     private val subscriptionRepo: SubscriptionRepository,
     private val exporter: ReportExporter,
+    private val settingsRepo: SettingsRepository,
 ) : ViewModel() {
 
     private val _mode = MutableStateFlow(PeriodMode.MONTH)
@@ -99,12 +101,14 @@ class ReportsViewModel(
 
     fun exportPeriodSummaryPdf() {
         val allTxs = db.transactionQueries.selectAll().executeAsList()
-        val rows = filterByPeriod(allTxs, _mode.value, _month.value, _year.value)
+        // Siempre la moneda base: antes se tomaba la de la primera fila (o "USD" sin filas) y se
+        // sumaban todas las monedas juntas. Mismo criterio que el Resumen.
+        val currency = settingsRepo.baseCurrency()
+        val rows = filterByPeriod(allTxs, _mode.value, _month.value, _year.value).filter { it.currency == currency }
         val categories = db.categoryQueries.selectAll().executeAsList()
-        val currency = rows.firstOrNull()?.currency ?: allTxs.firstOrNull()?.currency ?: "USD"
 
         val budgets = db.budgetQueries.selectAll().executeAsList()
-        val budgetRows = aggregateBudgets(budgets, categories, allTxs, _mode.value, _month.value, _year.value)
+        val budgetRows = aggregateBudgets(budgets, categories, allTxs, _mode.value, _month.value, _year.value, currency)
 
         val netWorthAccounts = accountRepo.all().filter { it.currency == currency }
         val netWorthAccountIds = netWorthAccounts.map { it.id }.toSet()
@@ -160,6 +164,7 @@ class ReportsViewModel(
             mode: PeriodMode,
             month: LocalDate,
             year: Int,
+            currency: String,
         ): List<BudgetSummaryRow> {
             val periods = when (mode) {
                 PeriodMode.MONTH -> listOf(monthPeriod(month))
@@ -167,7 +172,7 @@ class ReportsViewModel(
             }
             val totals = LinkedHashMap<Long, BudgetSummaryRow>()
             periods.forEach { period ->
-                BudgetsViewModel.computeBudgets(budgets, cats, allTxs, period).rows.forEach { row ->
+                BudgetsViewModel.computeBudgets(budgets, cats, allTxs, period, currency).rows.forEach { row ->
                     val existing = totals[row.categoryId]
                     totals[row.categoryId] = BudgetSummaryRow(
                         categoryName = row.categoryName,

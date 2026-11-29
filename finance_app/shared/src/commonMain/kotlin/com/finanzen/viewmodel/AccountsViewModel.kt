@@ -241,12 +241,11 @@ class AccountsViewModel(
                     .coerceAtMost(plan.installments)
                 val posted = txRepo.countForPlan(plan.id)
                 if (posted < target) {
-                    val monthly = InstallmentMath.monthlyPaymentMinor(plan.totalAmountMinor, plan.installments, plan.interestRate)
                     for (i in posted until target) {
                         txRepo.add(
                             accountId = account.id,
                             categoryId = plan.categoryId,
-                            amountMinor = monthly,
+                            amountMinor = InstallmentMath.installmentAmountMinor(plan.totalAmountMinor, plan.installments, plan.interestRate, i),
                             currency = account.currency,
                             epochDay = InstallmentMath.installmentDueDate(plan.startDate, i),
                             note = plan.description,

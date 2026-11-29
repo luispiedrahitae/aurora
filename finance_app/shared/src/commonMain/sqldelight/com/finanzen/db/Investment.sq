@@ -79,3 +79,11 @@ UPDATE Investment SET categoryId = :newCategoryId WHERE categoryId != :newCatego
 
 clearAccount:
 UPDATE Investment SET accountId = NULL WHERE accountId = ?;
+
+-- Cambio de moneda base (SettingsRepository.setBaseCurrency): re-etiqueta y reescala por decimales.
+setAllCurrency:
+UPDATE Investment SET currency = :newCode,
+    amountMinor = (amountMinor * :mult) / :div,
+    withdrawnAmountMinor = (withdrawnAmountMinor * :mult) / :div,
+    yieldMinor = (yieldMinor * :mult) / :div
+WHERE currency = :oldCode;

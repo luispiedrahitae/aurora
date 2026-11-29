@@ -48,3 +48,7 @@ UPDATE Subscription SET categoryId = :newCategoryId WHERE categoryId != :newCate
 
 clearAccount:
 UPDATE Subscription SET accountId = NULL WHERE accountId = ?;
+
+-- Cambio de moneda base (SettingsRepository.setBaseCurrency): re-etiqueta y reescala por decimales.
+setAllCurrency:
+UPDATE Subscription SET currency = :newCode, amountMinor = (amountMinor * :mult) / :div WHERE currency = :oldCode;

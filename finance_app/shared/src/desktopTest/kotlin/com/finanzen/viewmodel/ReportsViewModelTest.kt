@@ -89,11 +89,37 @@ class ReportsViewModelTest {
             mode = PeriodMode.YEAR,
             month = LocalDate(2026, 1, 1),
             year = 2026,
+            currency = "USD",
         )
 
         val row = rows.first { it.categoryName == cat.name }
         assertEquals(10_000L * 12, row.limitMinor) // el límite se hereda en los 12 meses
         assertEquals(4_000L, row.spentMinor)
+    }
+
+    @Test
+    fun presupuestosSoloSumanGastosEnLaMonedaBase() {
+        // Bug (cacerÃ­a nov-2026): computeBudgets sumaba 4.000 USD + 4.000 COP como 8.000 y tomaba la
+        // moneda de la primera transacciÃ³n. Ahora solo cuenta la moneda pedida (la base).
+        val db = freshDb()
+        seedIfEmpty(db)
+        val cat = db.categoryQueries.selectByKind("EXPENSE").executeAsList().first()
+        val accountId = db.accountQueries.selectAll().executeAsList().first().id
+        val day = LocalDate(2026, 3, 10).toEpochDays()
+        val txRepo = TransactionRepository(db)
+        txRepo.add(accountId, cat.id, 4_000, "COP", day, "en pesos", "EXPENSE")
+        txRepo.add(accountId, cat.id, 4_000, "USD", day, "en dÃ³lares", "EXPENSE")
+
+        val data = BudgetsViewModel.computeBudgets(
+            budgets = emptyList(),
+            cats = db.categoryQueries.selectAll().executeAsList(),
+            txs = db.transactionQueries.selectAll().executeAsList(),
+            period = 202603L,
+            currency = "USD",
+        )
+
+        assertEquals("USD", data.currency)
+        assertEquals(4_000L, data.rows.first { it.categoryId == cat.id }.spentMinor)
     }
 
     @Test
@@ -111,6 +137,7 @@ class ReportsViewModelTest {
             mode = PeriodMode.MONTH,
             month = LocalDate(2026, 3, 1),
             year = 2026,
+            currency = "USD",
         )
 
         assertEquals(5_000L, rows.first { it.categoryName == cat.name }.limitMinor)

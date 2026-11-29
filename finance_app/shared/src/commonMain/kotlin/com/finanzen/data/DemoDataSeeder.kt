@@ -267,13 +267,12 @@ private fun seedRecurringInstruments(
         startDateEpochDay = planStart,
         description = "Electrodoméstico",
     )
-    val monthly = InstallmentMath.monthlyPaymentMinor(totalAmountMinor, installments, 18.0)
     val target = (InstallmentMath.elapsedInstallments(planStart, todayEpochDay, installments) + 1).coerceAtMost(installments)
     for (i in 0 until target) {
         txRepo.add(
             accountId = creditAccountId,
             categoryId = homeMaintCat.id,
-            amountMinor = monthly,
+            amountMinor = InstallmentMath.installmentAmountMinor(totalAmountMinor, installments, 18.0, i),
             currency = currency,
             epochDay = InstallmentMath.installmentDueDate(planStart, i),
             note = "Electrodoméstico",

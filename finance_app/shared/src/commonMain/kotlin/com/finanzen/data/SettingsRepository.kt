@@ -59,9 +59,9 @@ class SettingsRepository(private val db: FinanzenDb) {
      * moneda vieja y la nueva para que el número que el usuario ve se mantenga igual (40.000 en COP
      * sigue siendo 40.000 al pasar a USD). No es conversión de moneda: `rateToBase` sigue sin usarse,
      * esto solo corrige que cada moneda representa sus unidades mínimas con una cantidad de decimales
-     * distinta (COP=0, USD=2...). Suscripciones/gastos recurrentes tienen su propia columna `currency`
-     * independiente y quedan fuera de este re-etiquetado. Solo se re-etiquetan cuentas/transacciones
-     * que estaban en la moneda base ANTERIOR (`WHERE currency = oldCode`): una cuenta que ya estaba en
+     * distinta (COP=0, USD=2...). Suscripciones, inversiones y simulaciones de fondos también se
+     * re-etiquetan (antes quedaban en la moneda vieja y fuera de los totales). Solo se re-etiqueta
+     * lo que estaba en la moneda base ANTERIOR (`WHERE currency = oldCode`): una cuenta que ya estaba en
      * una moneda distinta (p. ej. restaurada de un backup multi-moneda) no se toca.
      */
     fun setBaseCurrency(code: String) {
@@ -79,6 +79,9 @@ class SettingsRepository(private val db: FinanzenDb) {
             db.budgetQueries.rescaleAllLimits(mult, div)
             db.cardQueries.rescaleAllCreditLimits(mult, div)
             db.installmentPlanQueries.rescaleAllTotals(mult, div)
+            db.subscriptionQueries.setAllCurrency(newCode = code, mult = mult, div = div, oldCode = oldCode)
+            db.investmentQueries.setAllCurrency(newCode = code, mult = mult, div = div, oldCode = oldCode)
+            db.fundSimulationQueries.setAllCurrency(newCode = code, mult = mult, div = div, oldCode = oldCode)
         }
     }
 

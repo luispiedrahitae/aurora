@@ -9,11 +9,12 @@ import kotlin.math.roundToLong
 
 /**
  * Cálculo de planes de cuotas. La tasa se interpreta como **anual nominal**; la mensual es tasa/12.
- * - Sin interés (tasa ≤ 0): división simple del total entre el número de cuotas.
+ * - Sin interés (tasa ≤ 0): división del total entre el número de cuotas; la última cuota absorbe
+ *   el residuo ([installmentAmountMinor]) para que la suma sea exactamente el total.
  * - Con interés: amortización francesa (cuota fija) con la fórmula estándar de anualidades.
  *
- * `// ponytail:` modelo francés básico. Comisiones/seguros, redondeo banco-específico y el ajuste
- * de la última cuota por centavos se añaden cuando se afine el sistema; el total puede diferir en ±n centavos.
+ * `// ponytail:` modelo francés básico. Comisiones/seguros y redondeo banco-específico se añaden
+ * cuando se afine el sistema; con interés el total es cuota × número de cuotas.
  */
 object InstallmentMath {
     /** Valor de cada cuota (minor units). */
@@ -25,16 +26,36 @@ object InstallmentMath {
         return (totalMinor * r / (1 - (1 + r).pow(-n))).roundToLong()
     }
 
-    /** Total a pagar (cuota × número de cuotas); ≥ principal cuando hay interés. */
-    fun totalWithInterestMinor(totalMinor: Long, installments: Long, annualRatePct: Double): Long = monthlyPaymentMinor(totalMinor, installments, annualRatePct) * installments
+    /** Total a pagar: el principal exacto sin interés; cuota × número de cuotas con interés. */
+    fun totalWithInterestMinor(totalMinor: Long, installments: Long, annualRatePct: Double): Long = when {
+        installments <= 0 -> 0
+        annualRatePct <= 0.0 -> totalMinor
+        else -> monthlyPaymentMinor(totalMinor, installments, annualRatePct) * installments
+    }
 
-    /** Cuotas ya transcurridas: meses completos desde el inicio, acotado a [0, installments]. */
+    /**
+     * Monto de la cuota [index] (0-based). Todas valen [monthlyPaymentMinor] salvo la última, que
+     * absorbe el residuo de la división (100.000 en 3 cuotas = 33.333 + 33.333 + 33.334), así la
+     * suma de lo facturado es exactamente [totalWithInterestMinor].
+     */
+    fun installmentAmountMinor(totalMinor: Long, installments: Long, annualRatePct: Double, index: Long): Long {
+        val monthly = monthlyPaymentMinor(totalMinor, installments, annualRatePct)
+        if (index != installments - 1) return monthly
+        return totalWithInterestMinor(totalMinor, installments, annualRatePct) - monthly * (installments - 1)
+    }
+
+    /**
+     * Cuotas ya transcurridas: meses desde el inicio cuya fecha de cobro ([installmentDueDate]) ya
+     * llegó, acotado a [0, installments]. Antes contaba meses de calendario e ignoraba el día, así que
+     * una compra del 31-ene facturaba la cuota de febrero el 1-feb (con fecha futura, 28-feb).
+     */
     fun elapsedInstallments(startEpochDay: Long, todayEpochDay: Long, installments: Long): Long {
         if (todayEpochDay < startEpochDay) return 0
         val start = LocalDate.fromEpochDays(startEpochDay.toInt())
         val today = LocalDate.fromEpochDays(todayEpochDay.toInt())
-        val months = (today.year - start.year) * 12 + (today.month.number - start.month.number)
-        return months.toLong().coerceIn(0, installments)
+        val calendarMonths = ((today.year - start.year) * 12 + (today.month.number - start.month.number)).toLong()
+        val months = if (installmentDueDate(startEpochDay, calendarMonths) > todayEpochDay) calendarMonths - 1 else calendarMonths
+        return months.coerceIn(0, installments)
     }
 
     /** Fecha (epoch day) de la cuota [index] (0-based): mismo día de mes que el inicio, acotado a fin de mes. */
@@ -57,8 +78,8 @@ object InstallmentMath {
     ): Long {
         if (settled) return 0
         val posted = (elapsedInstallments(startEpochDay, todayEpochDay, installments) + 1).coerceAtMost(installments)
-        val remaining = installments - posted
-        if (remaining <= 0) return 0
-        return monthlyPaymentMinor(totalMinor, installments, annualRatePct) * remaining
+        if (installments - posted <= 0) return 0
+        // Lo facturado son cuotas normales (la última, con el residuo, aún no): total − facturado.
+        return totalWithInterestMinor(totalMinor, installments, annualRatePct) - monthlyPaymentMinor(totalMinor, installments, annualRatePct) * posted
     }
 }

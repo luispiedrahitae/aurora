@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.finanzen.data.BudgetRepository
 import com.finanzen.data.CategoryRepository
+import com.finanzen.data.SettingsRepository
 import com.finanzen.data.TransactionRepository
 import com.finanzen.db.Budget
 import com.finanzen.db.Category
@@ -40,6 +41,7 @@ class BudgetsViewModel(
     private val budgetRepo: BudgetRepository,
     categoryRepo: CategoryRepository,
     txRepo: TransactionRepository,
+    private val settingsRepo: SettingsRepository,
 ) : ViewModel() {
 
     private val _month = MutableStateFlow(
@@ -61,7 +63,7 @@ class BudgetsViewModel(
             txRepo.observeAll(),
             _month,
         ) { budgets, cats, txs, month ->
-            computeBudgets(budgets, cats, txs, monthPeriod(month))
+            computeBudgets(budgets, cats, txs, monthPeriod(month), settingsRepo.baseCurrency())
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BudgetsData(currentPeriodMonth(), emptyList(), loaded = false))
 
     fun setLimit(categoryId: Long, limitMinor: Long) = budgetRepo.setLimit(categoryId, monthPeriod(_month.value), limitMinor)
@@ -75,17 +77,20 @@ class BudgetsViewModel(
 
         private fun monthOf(epochDay: Long): Long = LocalDate.fromEpochDays(epochDay.toInt()).let { (it.year * 100 + it.month.number).toLong() }
 
+        /** Solo cuenta gastos en [currency] (la moneda base): sumar monedas distintas sin conversiÃ³n
+         * daba totales sin sentido (100 USD + 100.000 COP). Mismo criterio que el Resumen. */
         internal fun computeBudgets(
             budgets: List<Budget>,
             cats: List<Category>,
             txs: List<TransactionRow>,
             period: Long,
+            currency: String,
         ): BudgetsData {
             // Herencia: si el mes no tiene una fila propia, se usa la más reciente anterior a él.
             val limitByCat = budgets.groupBy { it.categoryId }
                 .mapValues { (_, rows) -> rows.filter { it.periodMonth <= period }.maxByOrNull { it.periodMonth }?.limitMinor ?: 0L }
             val spentByCat = txs.asSequence()
-                .filter { it.kind == "EXPENSE" && monthOf(it.date) == period }
+                .filter { it.kind == "EXPENSE" && it.currency == currency && monthOf(it.date) == period }
                 .groupBy { it.categoryId }
                 .mapValues { (_, list) -> list.sumOf { it.amountMinor } }
             val catById = cats.associateBy { it.id }
@@ -110,7 +115,6 @@ class BudgetsViewModel(
                     parentName = cat.parentId?.let { catById[it]?.name },
                 )
             }.sortedWith(compareBy({ it.parentName != null }, { it.parentName ?: it.categoryName }, { it.categoryName }))
-            val currency = txs.firstOrNull()?.currency ?: ""
             return BudgetsData(period, rows, currency)
         }
     }

@@ -109,7 +109,7 @@ class TransactionsViewModel(
         val period = BudgetsViewModel.currentPeriodMonth()
         if (monthOf(dateEpochDay) != period) return
 
-        val data = BudgetsViewModel.computeBudgets(budgetRepo.all(), categoryRepo.all(), txRepo.all(), period)
+        val data = BudgetsViewModel.computeBudgets(budgetRepo.all(), categoryRepo.all(), txRepo.all(), period, settingsRepo.baseCurrency())
         val leafRow = data.rows.firstOrNull { it.categoryId == categoryId } ?: return
         val parentId = categoryRepo.byId(categoryId)?.parentId
         val parentRow = parentId?.let { pid -> data.rows.firstOrNull { it.categoryId == pid } }

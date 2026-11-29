@@ -68,11 +68,11 @@ val sharedModule: Module = module {
     viewModel { DashboardViewModel(get(), get(), get(), get(), get()) }
     viewModel { TransactionsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { CategoriesViewModel(get()) }
-    viewModel { BudgetsViewModel(get(), get(), get()) }
+    viewModel { BudgetsViewModel(get(), get(), get(), get()) }
     viewModel { AccountsViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { SubscriptionsViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { InvestmentsViewModel(get(), get(), get(), get(), get()) }
-    viewModel { ReportsViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { ReportsViewModel(get(), get(), get(), get(), get(), get(), get()) }
     viewModel { BackupViewModel(get(), get(), get()) }
     viewModel { FundSimulationsViewModel(get(), get()) }
     viewModel { TrendsViewModel(get(), get(), get()) }

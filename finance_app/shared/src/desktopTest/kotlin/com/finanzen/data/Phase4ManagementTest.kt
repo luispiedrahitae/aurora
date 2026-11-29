@@ -274,6 +274,7 @@ class Phase4ManagementTest {
             cats = db.categoryQueries.selectAll().executeAsList(),
             txs = db.transactionQueries.selectAll().executeAsList(),
             period = period,
+            currency = SettingsRepository(db).baseCurrency(),
         )
         val row = data.rows.first { it.categoryId == cat.id }
         assertEquals(50_000, row.limitMinor)
@@ -306,6 +307,7 @@ class Phase4ManagementTest {
             cats = db.categoryQueries.selectAll().executeAsList(),
             txs = db.transactionQueries.selectAll().executeAsList(),
             period = period,
+            currency = SettingsRepository(db).baseCurrency(),
         )
 
         val parentRow = data.rows.first { it.categoryId == parent.id }
@@ -336,6 +338,7 @@ class Phase4ManagementTest {
             cats = db.categoryQueries.selectAll().executeAsList(),
             txs = db.transactionQueries.selectAll().executeAsList(),
             period = period,
+            currency = SettingsRepository(db).baseCurrency(),
         ).rows.first { it.categoryId == cat.id }.limitMinor
 
         // M+1 no tiene fila propia: hereda el límite de M.

@@ -73,6 +73,39 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun setBaseCurrencyTambienReescalaSuscripcionesInversionesYFondos() {
+        // Bug (cacería nov-2026): suscripciones, inversiones y simulaciones de fondos quedaban con la
+        // moneda y la escala anteriores, así que tras pasar de COP a USD una suscripción de 40.000
+        // se mostraba como 400,00 USD y además quedaba fuera de los totales en moneda base.
+        val db = freshDb()
+        db.currencyQueries.upsert("COP", "$", 0, 1.0, "Colombian Peso", ",", ".")
+        db.currencyQueries.upsert("USD", "$", 2, 1.0, "US Dollar", ".", ",")
+        db.settingQueries.put(SettingsRepository.KEY_CURRENCY, "COP")
+        db.categoryQueries.insert(parentId = null, name = "Gastos", icon = "", color = 0, kind = "EXPENSE")
+        val categoryId = db.categoryQueries.selectAll().executeAsList().single().id
+        db.subscriptionQueries.insert("Streaming", 40000, "COP", categoryId, null, "MONTHLY", 5, 0, 1, 1)
+        db.investmentQueries.insertFull(
+            "CDT", 100000, "COP", null, categoryId, 0, null, null, null, 0, "CLOSED", 110000, 10, 10000,
+        )
+        db.fundSimulationQueries.insert("Fondo", "COP", 500000, 20000, 12, "FIXED", 0.05, 0.08, 0.12, 0.09, 0.01, 0.0, 0)
+
+        SettingsRepository(db).setBaseCurrency("USD")
+
+        val sub = db.subscriptionQueries.selectAll().executeAsList().single()
+        assertEquals("USD", sub.currency)
+        assertEquals(4000000, sub.amountMinor)
+        val inv = db.investmentQueries.selectAll().executeAsList().single()
+        assertEquals("USD", inv.currency)
+        assertEquals(10000000, inv.amountMinor)
+        assertEquals(11000000, inv.withdrawnAmountMinor)
+        assertEquals(1000000, inv.yieldMinor)
+        val fund = db.fundSimulationQueries.selectAll().executeAsList().single()
+        assertEquals("USD", fund.currency)
+        assertEquals(50000000, fund.initialMinor)
+        assertEquals(2000000, fund.monthlyMinor)
+    }
+
+    @Test
     fun setBaseCurrencyReescalaMontosDeMasAMenosDecimales() {
         // USD (2 decimales) -> COP (0 decimales): se divide entre 100 (trunca residuo de centavos).
         val db = freshDb()

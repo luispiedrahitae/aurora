@@ -89,12 +89,38 @@ class InstallmentMathTest {
     }
 
     @Test
-    fun monthlyPaymentNoDivisibleExactoPierdeCentavos_documentaBug() {
-        // BUG conocido (marcado // ponytail: en InstallmentMath.kt): la división entera de un total no
-        // divisible exacto entre las cuotas pierde el residuo. 100_000 / 3 = 33_333 * 3 = 99_999, un
-        // centavo menos que el principal original. No hay ajuste de "última cuota" todavía.
-        val monthly = InstallmentMath.monthlyPaymentMinor(100_000, 3, 0.0)
-        assertEquals(33_333, monthly)
-        assertEquals(99_999, InstallmentMath.totalWithInterestMinor(100_000, 3, 0.0))
+    fun totalNoDivisibleExactoLaUltimaCuotaAbsorbeElResiduo() {
+        // Bug (cacería nov-2026): 100.000 en 3 cuotas facturaba 33.333 × 3 = 99.999. Ahora la última
+        // cuota absorbe el residuo y la suma es exactamente el total.
+        assertEquals(33_333, InstallmentMath.monthlyPaymentMinor(100_000, 3, 0.0))
+        assertEquals(100_000, InstallmentMath.totalWithInterestMinor(100_000, 3, 0.0))
+        val cuotas = (0L until 3L).map { InstallmentMath.installmentAmountMinor(100_000, 3, 0.0, it) }
+        assertEquals(listOf(33_333L, 33_333L, 33_334L), cuotas)
+        // Con interés, la suma de las cuotas coincide con el total con interés.
+        val conInteres = (0L until 7L).sumOf { InstallmentMath.installmentAmountMinor(99_999, 7, 18.0, it) }
+        assertEquals(InstallmentMath.totalWithInterestMinor(99_999, 7, 18.0), conInteres)
+    }
+
+    @Test
+    fun compromisoRestanteMasLoFacturadoEsElTotal() {
+        val start = LocalDate(2026, 1, 15).toEpochDays()
+        val today = LocalDate(2026, 2, 20).toEpochDays() // 2 cuotas facturadas
+        val facturado = (0L until 2L).sumOf { InstallmentMath.installmentAmountMinor(100_000, 3, 0.0, it) }
+        val restante = InstallmentMath.remainingCommitmentMinor(100_000, 3, 0.0, start, today, settled = false)
+        assertEquals(100_000, facturado + restante)
+    }
+
+    @Test
+    fun cuotaDelMesSoloCuentaCuandoLlegaSuFecha() {
+        // Bug (cacería nov-2026): compra el 31-ene, el 1-feb ya contaba la cuota de febrero (que vence
+        // el 28-feb) y se registraba un gasto con fecha futura.
+        val start = LocalDate(2026, 1, 31).toEpochDays()
+        assertEquals(0, InstallmentMath.elapsedInstallments(start, LocalDate(2026, 2, 1).toEpochDays(), 12))
+        assertEquals(0, InstallmentMath.elapsedInstallments(start, LocalDate(2026, 2, 27).toEpochDays(), 12))
+        assertEquals(1, InstallmentMath.elapsedInstallments(start, LocalDate(2026, 2, 28).toEpochDays(), 12))
+        // Compra el 15: el 14 del mes siguiente aún no, el 15 sí; cambio de año incluido.
+        val mid = LocalDate(2026, 12, 15).toEpochDays()
+        assertEquals(0, InstallmentMath.elapsedInstallments(mid, LocalDate(2027, 1, 14).toEpochDays(), 12))
+        assertEquals(1, InstallmentMath.elapsedInstallments(mid, LocalDate(2027, 1, 15).toEpochDays(), 12))
     }
 }
