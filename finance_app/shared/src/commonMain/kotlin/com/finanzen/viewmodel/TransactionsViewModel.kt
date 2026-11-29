@@ -36,6 +36,8 @@ class TransactionsViewModel(
     private val subsRepo: SubscriptionRepository,
 ) : ViewModel() {
 
+    private val cardCatchUp = CardCatchUp(accountRepo, cardRepo, planRepo, txRepo, settingsRepo, scheduler)
+
     /** Moneda base de la app (los netos del Calendario solo cuentan esta moneda). */
     val baseCurrency: String get() = settingsRepo.baseCurrency()
 
@@ -75,7 +77,7 @@ class TransactionsViewModel(
      * Si es un gasto con tarjeta de crédito y [installments] > 1, [amountMinor] es el monto TOTAL
      * de la compra: se crea un plan de cuotas (interés tomado de la tarjeta) y esta transacción
      * queda como la cuota 1 (monto = cuota mensual, no el total); las cuotas 2..N las genera
-     * `AccountsViewModel.postDueInstallments()` automáticamente mes a mes.
+     * [CardCatchUp.postDueInstallments] automáticamente mes a mes.
      */
     fun save(
         id: Long?,
@@ -94,6 +96,8 @@ class TransactionsViewModel(
             val plan = maybeCreatePlan(account, kind, categoryId, amountMinor, installments, dateEpochDay, note)
             val postedAmount = plan?.firstInstallmentMinor ?: amountMinor
             txRepo.add(accountId, categoryId, postedAmount, currency, dateEpochDay, note, kind, plan?.planId)
+            // Compra a cuotas con fecha pasada: las cuotas ya vencidas aparecían recién al reabrir la app.
+            if (plan != null) cardCatchUp.postDueInstallments()
             maybeNotifyBudget(categoryId, kind, postedAmount, dateEpochDay)
         } else {
             txRepo.update(id, accountId, categoryId, amountMinor, currency, dateEpochDay, note, kind)

@@ -75,6 +75,8 @@ import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.DemoDataViewModel
 import com.finanzen.viewmodel.TransactionsViewModel
+import com.finanzen.viewmodel.dayNetMinor
+import com.finanzen.viewmodel.matchesSearch
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -83,10 +85,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
-
-private fun dayIncome(rows: List<TransactionRow>): Long = rows.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
-
-private fun dayExpense(rows: List<TransactionRow>): Long = rows.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
 
 @Composable
 fun TransactionsScreen(
@@ -115,12 +113,16 @@ fun TransactionsScreen(
     val accountsById = remember(accounts) { accounts.associateBy { it.id } }
     val period = monthPeriod(month)
 
-    val groups = remember(rows, query, period, pendingDeleteIds, filter) {
+    val baseCurrency = remember { vm.baseCurrency }
+    val groups = remember(rows, query, period, pendingDeleteIds, filter, categoriesById, accountsById) {
         rows.asSequence()
             .filter { it.id !in pendingDeleteIds }
             .filter { periodOfEpochDay(it.date) == period }
             .filter { filter.matches(it.kind) }
-            .filter { query.isBlank() || it.note.contains(query, ignoreCase = true) }
+            .filter { tx ->
+                val category = categoriesById[tx.categoryId]
+                matchesSearch(query, tx.note, category, category?.parentId?.let { categoriesById[it] }, accountsById[tx.accountId]?.name)
+            }
             .groupBy { it.date }
             .entries.sortedByDescending { it.key }
     }
@@ -193,7 +195,7 @@ fun TransactionsScreen(
                     else -> groups.forEach { (day, dayRows) ->
                         item(key = "day_$day") {
                             Column(Modifier.fillMaxWidth().animateItem(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                DayHeader(day, todayEpochDay, dayRows, dateLocale)
+                                DayHeader(day, todayEpochDay, dayRows, dateLocale, baseCurrency)
                                 GroupCard {
                                     dayRows.forEachIndexed { index, row ->
                                         key(row.id) {
@@ -281,13 +283,14 @@ private enum class TxFilter(val label: String, private val kind: String?) {
 
 /** Cabecera de un día: "HOY · 16 NOV" (o "SÁBADO · 14 NOV") y el neto del día a la derecha. */
 @Composable
-private fun DayHeader(day: Long, todayEpochDay: Long, dayRows: List<TransactionRow>, dateLocale: CurrencyLocaleInfo) {
+private fun DayHeader(day: Long, todayEpochDay: Long, dayRows: List<TransactionRow>, dateLocale: CurrencyLocaleInfo, baseCurrency: String) {
     val label = when (day) {
         todayEpochDay -> "Hoy"
         todayEpochDay - 1 -> "Ayer"
         else -> diaSemana(day)
     }
-    val net = dayIncome(dayRows) - dayExpense(dayRows)
+    // Solo la moneda base: antes sumaba montos de monedas distintas con la moneda de la 1.ª fila.
+    val net = dayNetMinor(dayRows, baseCurrency) ?: 0L
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -297,7 +300,7 @@ private fun DayHeader(day: Long, todayEpochDay: Long, dayRows: List<TransactionR
         if (net != 0L) {
             MoneyText(
                 amountMinor = net,
-                currency = dayRows.first().currency,
+                currency = baseCurrency,
                 style = LocalSageType.current.amountSm,
                 signed = true,
                 colorOverride = MaterialTheme.colorScheme.onSurfaceVariant,
