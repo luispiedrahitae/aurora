@@ -142,4 +142,17 @@ class RecurrenceScheduleTest {
         assertEquals(listOf("2026-06-01"), fmt(due.dates))
         assertEquals(epoch(2026, 7, 1), due.next)
     }
+
+    @Test
+    fun primerCobroMensualCaeEnElDiaElegidoNoEnLaFechaDeAlta() {
+        // Bug (cacería nov-2026): alta el 29-nov con "día 1" cobraba el 29-nov y otra vez el 1-dic.
+        val alta = kotlinx.datetime.LocalDate(2026, 11, 29).toEpochDays()
+        assertEquals(kotlinx.datetime.LocalDate(2026, 12, 1).toEpochDays(), RecurrenceSchedule.firstOccurrenceOnOrAfter(alta, "MONTHLY", 1))
+        // El mismo día del alta cuenta.
+        assertEquals(alta, RecurrenceSchedule.firstOccurrenceOnOrAfter(alta, "MONTHLY", 29))
+        // Día 31 en un mes de 30 se recorta a fin de mes.
+        assertEquals(kotlinx.datetime.LocalDate(2026, 11, 30).toEpochDays(), RecurrenceSchedule.firstOccurrenceOnOrAfter(alta, "MONTHLY", 31))
+        // DAILY: la misma fecha.
+        assertEquals(alta, RecurrenceSchedule.firstOccurrenceOnOrAfter(alta, "DAILY", 30))
+    }
 }

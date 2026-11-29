@@ -45,6 +45,18 @@ object RecurrenceSchedule {
     }
 
     /**
+     * Primera ocurrencia en o después de [startEpochDay]. MONTHLY: el día [interval] del mes (recortado
+     * en meses cortos), que puede caer después de la fecha elegida; antes el primer cobro quedaba en la
+     * fecha elegida y el segundo en el día del mes (29-nov y 1-dic: dos cobros en 2 días). DAILY: la
+     * misma fecha.
+     */
+    fun firstOccurrenceOnOrAfter(startEpochDay: Long, frequency: String, interval: Long): Long = if (frequency == "MONTHLY") {
+        nextOccurrenceAfter(startEpochDay - 1, frequency, interval)
+    } else {
+        startEpochDay
+    }
+
+    /**
      * Próxima ocurrencia **estrictamente posterior** a [fromEpochDay].
      * - DAILY: suma [interval] días (cada N días).
      * - MONTHLY: [interval] es el día del mes (1–31); devuelve su próxima ocurrencia, recortada en

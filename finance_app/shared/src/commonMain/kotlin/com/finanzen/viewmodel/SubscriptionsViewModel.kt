@@ -8,6 +8,7 @@ import com.finanzen.data.SettingsRepository
 import com.finanzen.data.SubscriptionRepository
 import com.finanzen.db.Account
 import com.finanzen.db.Subscription
+import com.finanzen.domain.RecurrenceSchedule
 import com.finanzen.platform.NotificationScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +61,7 @@ class SubscriptionsViewModel(
             accountId = account.id,
             frequency = frequency,
             intervalCount = interval,
-            nextChargeDateEpochDay = startEpochDay,
+            nextChargeDateEpochDay = RecurrenceSchedule.firstOccurrenceOnOrAfter(startEpochDay, frequency, interval),
             remindDaysBefore = remindDaysBefore,
         )
         subsRepo.byId(id)?.let { catchUp.runFor(it) }

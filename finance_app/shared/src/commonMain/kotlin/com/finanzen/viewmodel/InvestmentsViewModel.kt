@@ -81,7 +81,11 @@ class InvestmentsViewModel(
             periodic = periodic,
             frequency = if (periodic) frequency else null,
             intervalCount = if (periodic) intervalCount else null,
-            nextContributionDate = if (periodic) startEpochDay else null,
+            nextContributionDate = if (periodic && frequency != null && intervalCount != null) {
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(startEpochDay, frequency, intervalCount)
+            } else {
+                null
+            },
             startDate = startEpochDay,
         )
         if (periodic) {
@@ -226,7 +230,12 @@ class InvestmentsViewModel(
             intervalCount = if (periodic) intervalCount else null,
         )
         if (periodic && current.nextContributionDate == null) {
-            investRepo.updateNextContribution(id, todayEpochDay())
+            val next = if (frequency != null && intervalCount != null) {
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(todayEpochDay(), frequency, intervalCount)
+            } else {
+                todayEpochDay()
+            }
+            investRepo.updateNextContribution(id, next)
         }
     }
 
