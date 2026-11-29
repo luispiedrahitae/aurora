@@ -83,5 +83,5 @@ val sharedModule: Module = module {
     viewModel { TrendsViewModel(get(), get(), get()) }
     viewModel { DemoDataViewModel(get(), get()) }
     single { SecurityViewModel(get()) }
-    single { SettingsViewModel(get(), get()) }
+    single { SettingsViewModel(get(), get(), get()) }
 }

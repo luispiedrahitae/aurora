@@ -71,6 +71,17 @@ class CardCatchUp(
         }
     }
 
+    /** Cancela los avisos de corte y pago de todas las tarjetas (al desactivarlos en Ajustes). */
+    fun cancelReminders() {
+        cardRepo.all().forEach { card -> cancelReminders(card.accountId) }
+    }
+
+    /** Cancela los avisos de la tarjeta de [accountId] (al borrar o archivar su cuenta). */
+    fun cancelReminders(accountId: Long) {
+        scheduler.cancel(CUTOFF_NOTIF_BASE + accountId)
+        scheduler.cancel(DUE_NOTIF_BASE + accountId)
+    }
+
     fun scheduleReminders(accountId: Long, name: String, cutoffDay: Long?, dueDay: Long?) {
         if (!settingsRepo.cardNotificationsEnabled()) return
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())

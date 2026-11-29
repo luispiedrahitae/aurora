@@ -151,6 +151,8 @@ class AccountsViewModel(
      * solo se desvincula el accountId para no dejar una referencia colgante.
      */
     fun delete(id: Long) {
+        // Sin esto, los avisos de corte y pago de una tarjeta borrada seguían sonando.
+        cardCatchUp.cancelReminders(id)
         txRepo.deleteByAccount(id)
         cardRepo.byAccount(id)?.let { card ->
             planRepo.deleteByCard(card.id)
@@ -161,8 +163,15 @@ class AccountsViewModel(
         accountRepo.delete(id)
     }
 
-    fun archive(id: Long) = accountRepo.archive(id)
-    fun unarchive(id: Long) = accountRepo.unarchive(id)
+    fun archive(id: Long) {
+        accountRepo.archive(id)
+        cardCatchUp.cancelReminders(id)
+    }
+
+    fun unarchive(id: Long) {
+        accountRepo.unarchive(id)
+        cardCatchUp.rescheduleReminders()
+    }
 
     /**
      * Actualiza el nombre y, si el monto asignado cambió, registra la diferencia como un nuevo

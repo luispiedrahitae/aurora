@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class SettingsViewModel(
     private val repo: SettingsRepository,
     currencyRepo: CurrencyRepository,
+    private val cardCatchUp: CardCatchUp,
 ) : ViewModel() {
 
     val currencies: List<Currency> = currencyRepo.all()
@@ -68,6 +69,9 @@ class SettingsViewModel(
     fun setCardNotifications(enabled: Boolean) {
         repo.setCardNotificationsEnabled(enabled)
         mutableCardNotif.value = enabled
+        // Antes, apagarlos dejaba sonando los ya programados y encenderlos no programaba nada
+        // hasta el siguiente arranque.
+        if (enabled) cardCatchUp.rescheduleReminders() else cardCatchUp.cancelReminders()
     }
 
     fun setBudgetNotifications(enabled: Boolean) {
