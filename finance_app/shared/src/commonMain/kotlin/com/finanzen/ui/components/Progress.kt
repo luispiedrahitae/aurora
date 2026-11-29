@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalSageType
@@ -62,10 +63,11 @@ fun CategoryProgressRow(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.xs)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(LocalSpacing.current.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(name, style = LocalSageType.current.bodySmall)
+            // Un nombre largo se corta con "…" en vez de pasar a varias líneas y empujar el monto.
+            Text(name, Modifier.weight(1f), style = LocalSageType.current.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             MoneyText(amountMinor, currency, style = LocalSageType.current.amountSm)
         }
         ProgressBar(pct)

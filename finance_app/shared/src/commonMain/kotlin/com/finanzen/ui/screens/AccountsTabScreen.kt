@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.finanzen.db.Account
 import com.finanzen.db.Card
@@ -665,12 +666,15 @@ private fun CreditActions(card: Card, balanceMinor: Long, unbilledMinor: Long, c
                 fraction >= CREDIT_WARNING_FRACTION -> ProgressTone.Warning
                 else -> ProgressTone.Normal
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Cupo usado", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
+                // Con cupos grandes ("$ 12.345.678 de $ 20.000.000") el texto pasaba a dos líneas.
+                FitText(
                     "${fmt.format(used, currency)} de ${fmt.format(limit, currency)}",
+                    Modifier.weight(1f),
                     style = LocalSageType.current.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
                 )
             }
             ProgressBar(fraction, color = progressColor(tone))
