@@ -67,6 +67,7 @@ import com.finanzen.ui.components.ExpandableSection
 import com.finanzen.ui.components.FabClearance
 import com.finanzen.ui.components.FadeSection
 import com.finanzen.ui.components.FinanceCard
+import com.finanzen.ui.components.FitText
 import com.finanzen.ui.components.KindAvatar
 import com.finanzen.ui.components.LoadingState
 import com.finanzen.ui.components.MainTabHeader
@@ -414,7 +415,7 @@ private fun AccountRow(
                         // Como el DayHeader de Movimientos: abierto, el saldo baja al pie del historial.
                         FadeSection(!expanded) {
                             Column(horizontalAlignment = Alignment.End) {
-                                Text(
+                                FitText(
                                     fmt.format(balanceMinor, account.currency),
                                     style = LocalSageType.current.amountMd,
                                     color = if (balanceMinor < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface,
@@ -626,7 +627,7 @@ private fun ArchivedAccountRow(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
+                    FitText(
                         fmt.format(balanceMinor, account.currency),
                         // Sage.dc.html: la fila archivada no es negrita, a diferencia de la activa —
                         // Body Regular (sin peso extra) ya es el estilo por defecto para dinero no destacado.

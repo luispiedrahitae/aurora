@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.finanzen.domain.ComparedFund
 import com.finanzen.domain.FundPlan
@@ -277,6 +280,8 @@ private fun CompareSummary(plan: FundPlan, other: FundPlan, funds: List<Compared
     }
 }
 
+// FlowRow: en un celular angosto la leyenda de tres elementos no cabía en una fila.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CompareBars(currency: String, funds: List<ComparedFund>) {
     val finance = LocalFinanceColors.current
@@ -288,7 +293,7 @@ private fun CompareBars(currency: String, funds: List<ComparedFund>) {
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CardHead("A dónde va el dinero", "${scale.unit} $currency".trim())
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 LegendItem("Aportado", finance.chart.last())
                 LegendItem("Rendimiento para ti", finance.income)
                 LegendItem("Comisiones", finance.expense)
@@ -297,10 +302,10 @@ private fun CompareBars(currency: String, funds: List<ComparedFund>) {
                 val p = f.projection
                 val gain = max(p.yieldMinor, 0)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(f.name, Modifier.weight(1f), style = LocalSageType.current.label, fontWeight = FontWeight.SemiBold)
-                        Caption("${formatPercent(f.input.annualRate)} anual · comisión ${formatPercent(f.input.adminFee)}")
-                    }
+                    // Nombre y condiciones en líneas separadas: en la misma fila el nombre quedaba
+                    // apretado y se partía en varias líneas.
+                    Text(f.name, style = LocalSageType.current.label, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Caption("${formatPercent(f.input.annualRate)} anual · comisión ${formatPercent(f.input.adminFee)}")
                     // Cada barra mide su total frente al mayor de los dos, para comparar a ojo.
                     StackedBar(
                         segments = listOf(
@@ -313,7 +318,7 @@ private fun CompareBars(currency: String, funds: List<ComparedFund>) {
                             "${toAxis(f.feeCostMinor)} en comisiones, en ${scale.unit.lowercase().ifEmpty { "unidades" }} de $currency.",
                         height = 24.dp,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Caption(toAxis(p.contributedMinor))
                         Caption("+ ${toAxis(gain)}", finance.income)
                         Caption("− ${toAxis(f.feeCostMinor)}", finance.expense)

@@ -36,16 +36,16 @@ fun AccountBalanceBars(accounts: List<AccountBar>, currency: String, modifier: M
             accounts.forEach { acc ->
                 val fraction = (abs(acc.balanceMinor).toFloat() / maxAbs.toFloat()).coerceIn(0f, 1f)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                         Text(
                             acc.name,
-                            modifier = Modifier.weight(1f, fill = false),
+                            modifier = Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(
+                        FitText(
                             fmt.format(acc.balanceMinor, currency, signed = true),
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.bodyMedium,

@@ -118,7 +118,7 @@ private fun SubcategoryRow(slice: CategorySlice, currency: String) {
         horizontalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         Text(slice.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        Text(
+        FitText(
             fmt.format(slice.amountMinor, currency),
             style = MaterialTheme.typography.labelSmall,
             color = LocalFinanceColors.current.expense,

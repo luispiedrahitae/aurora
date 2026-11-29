@@ -47,6 +47,7 @@ import com.finanzen.ui.components.AvatarTone
 import com.finanzen.ui.components.CategoryAvatar
 import com.finanzen.ui.components.EmptyState
 import com.finanzen.ui.components.FinanceCard
+import com.finanzen.ui.components.FitText
 import com.finanzen.ui.components.GroupCard
 import com.finanzen.ui.components.KindAvatar
 import com.finanzen.ui.components.ListRow
@@ -65,6 +66,7 @@ import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.TransactionsViewModel
+import com.finanzen.viewmodel.dayNetMinor
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -105,19 +107,10 @@ fun CalendarScreen(
     }
 
     val byDay = remember(rows) { rows.groupBy { it.date } }
-    // Neto por día (ingreso − gasto; las transferencias no cuentan) para el color del punto.
-    val netByDay = remember(rows) {
-        rows.groupBy { it.date }.mapValues { (_, list) ->
-            list.sumOf {
-                when (it.kind) {
-                    "INCOME" -> it.amountMinor
-                    "EXPENSE" -> -it.amountMinor
-                    else -> 0L
-                }
-            }
-        }
-    }
     val selectedRows = byDay[selected.epochDay()].orEmpty()
+    // Neto del día seleccionado solo en la moneda base (no se suman monedas distintas).
+    val baseCurrency = remember { vm.baseCurrency }
+    val selectedNet = remember(selectedRows, baseCurrency) { dayNetMinor(selectedRows, baseCurrency) }
 
     // Qué tipos de movimiento tuvo cada día: un punto salvia (ingreso) y/o uno terracota (gasto).
     val kindsByDay = remember(rows) { rows.groupBy { it.date }.mapValues { (_, list) -> list.map { it.kind }.toSet() } }
@@ -181,10 +174,10 @@ fun CalendarScreen(
 
             item {
                 TitledSection(formatFechaLarga(selected, dateLocale).replaceFirstChar { it.uppercase() }) {
-                    netByDay[selected.epochDay()]?.let { net ->
+                    selectedNet?.let { net ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Neto del día", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            MoneyText(net, currency = selectedRows.firstOrNull()?.currency ?: "", style = LocalSageType.current.amountSm, signed = true)
+                            MoneyText(net, currency = baseCurrency, style = LocalSageType.current.amountSm, signed = true)
                         }
                     }
                     if (selectedRows.isEmpty()) {
@@ -345,9 +338,9 @@ private fun DayTxRow(row: TransactionRow, category: Category?, parentCategory: C
         onClick = onClick,
         trailing = {
             if (isTransfer) {
-                Text(fmt.format(row.amountMinor, row.currency), style = LocalSageType.current.amountMd, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FitText(fmt.format(row.amountMinor, row.currency), style = LocalSageType.current.amountMd, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
-                Text(fmt.format(signedAmount, row.currency, signed = true), style = LocalSageType.current.amountMd, color = amountColor)
+                FitText(fmt.format(signedAmount, row.currency, signed = true), style = LocalSageType.current.amountMd, color = amountColor)
             }
         },
     )

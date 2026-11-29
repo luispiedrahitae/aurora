@@ -197,8 +197,11 @@ private fun SplitCard(data: TrendsData) {
                     "${formatPercent(1.0 - split.recurringFraction, 0)} puntual",
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                // Rótulo corto arriba y el conteo junto al %: con el conteo en el rótulo, "Puntuales ·
+                // 125 movimientos" pasaba a dos líneas y descuadraba los montos de las dos columnas.
                 SplitStat(
-                    "Recurrentes · ${countLabel(split.recurringCount, "pago", "pagos")}",
+                    "Recurrentes",
+                    countLabel(split.recurringCount, "pago", "pagos"),
                     split.recurringMinor,
                     split.recurringFraction.toDouble(),
                     data.currency,
@@ -206,7 +209,8 @@ private fun SplitCard(data: TrendsData) {
                     Modifier.weight(1f),
                 )
                 SplitStat(
-                    "Puntuales · ${countLabel(split.oneOffCount, "movimiento", "movimientos")}",
+                    "Puntuales",
+                    countLabel(split.oneOffCount, "movimiento", "movimientos"),
                     split.oneOffMinor,
                     1.0 - split.recurringFraction,
                     data.currency,
@@ -219,14 +223,14 @@ private fun SplitCard(data: TrendsData) {
 }
 
 @Composable
-private fun SplitStat(label: String, amountMinor: Long, fraction: Double, currency: String, color: Color, modifier: Modifier) {
+private fun SplitStat(label: String, count: String, amountMinor: Long, fraction: Double, currency: String, color: Color, modifier: Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Box(Modifier.size(8.dp).background(color, MaterialTheme.shapes.extraSmall))
             Caption(label)
         }
         MoneyText(amountMinor, currency, style = LocalSageType.current.amountMd)
-        Caption(formatPercent(fraction, 0))
+        Caption("${formatPercent(fraction, 0)} · $count")
     }
 }
 

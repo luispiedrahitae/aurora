@@ -36,6 +36,9 @@ class TransactionsViewModel(
     private val subsRepo: SubscriptionRepository,
 ) : ViewModel() {
 
+    /** Moneda base de la app (los netos del Calendario solo cuentan esta moneda). */
+    val baseCurrency: String get() = settingsRepo.baseCurrency()
+
     // Los movimientos ADJUSTMENT (saldo inicial/ajuste de cuenta) solo se muestran en el historial
     // expandido de Cuentas (AccountsTabScreen), no en Movimientos.
     val transactions: StateFlow<List<TransactionRow>> =
