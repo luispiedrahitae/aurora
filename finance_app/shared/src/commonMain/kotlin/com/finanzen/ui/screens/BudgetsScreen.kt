@@ -189,27 +189,6 @@ fun BudgetsScreen(
                                 }
                             }
                         }
-                        if (unbudgeted.isNotEmpty()) {
-                            item(key = "unbudgeted") {
-                                FinanceCard(Modifier.fillMaxWidth()) {
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(
-                                                if (unbudgeted.size == 1) "1 categoría sin presupuesto" else "${unbudgeted.size} categorías sin presupuesto",
-                                                style = LocalSageType.current.titleCard,
-                                            )
-                                            Text(
-                                                unbudgeted.take(UNBUDGETED_PREVIEW).joinToString(", ") { it.categoryName } + if (unbudgeted.size > UNBUDGETED_PREVIEW) "…" else "",
-                                                style = LocalSageType.current.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                        SageButton("Asignar", { showAdd = true }, kind = SageButtonKind.Secondary, small = true)
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -273,9 +252,6 @@ private fun BudgetSummary(budgeted: List<BudgetRow>, currency: String, month: Lo
 }
 
 private const val BUDGET_WARNING_PCT = 85
-
-/** Cuántas categorías sin presupuesto se nombran antes de cortar con "…". */
-private const val UNBUDGETED_PREVIEW = 3
 
 /**
  * Asigna/edita el presupuesto de una categoría de gasto. Límite 0 = quitar el presupuesto.

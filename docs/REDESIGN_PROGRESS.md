@@ -327,3 +327,5 @@ categorías (en cascada).
 - Ingresos vs gastos: vuelve a poderse tocar una barra para ver las cifras de ese mes (Año) o
   día (Mes); tocarla otra vez vuelve al total. Sin los textos de ayuda ("toca de nuevo…") y
   sin barra preseleccionada: arranca en el total.
+- Presupuesto: se quitó la tarjeta "N categorías sin presupuesto" (con su botón Asignar); para
+  asignar queda el botón "Nuevo presupuesto".
