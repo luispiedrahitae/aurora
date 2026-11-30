@@ -329,5 +329,5 @@ categorías (en cascada).
   sin barra preseleccionada: arranca en el total.
 - Presupuesto: se quitó la tarjeta "N categorías sin presupuesto" (con su botón Asignar); para
   asignar queda el botón "Nuevo presupuesto".
-- Cuentas: el texto de ayuda ("Abre una cuenta para ver sus movimientos…") pasa al final de la
-  lista, debajo de todas las cuentas.
+- Cuentas: el texto de ayuda ("Abre una cuenta para ver sus movimientos…") pasa a un botón de
+  información en el título, igual que en Presupuesto (aviso que se abre y cierra).

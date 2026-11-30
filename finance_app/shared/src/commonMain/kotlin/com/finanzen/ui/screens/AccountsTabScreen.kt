@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
@@ -69,6 +70,7 @@ import com.finanzen.ui.components.FabClearance
 import com.finanzen.ui.components.FadeSection
 import com.finanzen.ui.components.FinanceCard
 import com.finanzen.ui.components.FitText
+import com.finanzen.ui.components.InlineNotice
 import com.finanzen.ui.components.KindAvatar
 import com.finanzen.ui.components.LoadingState
 import com.finanzen.ui.components.MainTabHeader
@@ -141,6 +143,7 @@ fun AccountsTabScreen(
     var editingAccount by remember { mutableStateOf<Account?>(null) }
     var accountPendingHardDelete by remember { mutableStateOf<Account?>(null) }
     var archivedExpanded by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     var payingOffAccount by remember { mutableStateOf<Account?>(null) }
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -238,7 +241,18 @@ fun AccountsTabScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            MainTabHeader(title = "Cuentas")
+            MainTabHeader(
+                title = "Cuentas",
+                action = {
+                    IconButton(onClick = { showInfo = !showInfo }) {
+                        Icon(
+                            LucideIcons.Info,
+                            contentDescription = "Cómo usar las cuentas",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+            )
             if (!loaded) {
                 LoadingState(Modifier.padding(horizontal = spacing.lg))
             } else if (accounts.isEmpty() && archivedAccounts.isEmpty()) {
@@ -278,6 +292,12 @@ fun AccountsTabScreen(
                     onLabelClick = { month = LocalDate(today.year, today.month, 1) },
                 )
                 ScreenList(gap = spacing.xl, bottomPadding = FabClearance) {
+                    // Ayuda bajo el botón de información, igual que en Presupuesto.
+                    if (showInfo) {
+                        item(key = "info") {
+                            InlineNotice("Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.")
+                        }
+                    }
                     item(key = "summary") {
                         // Totales solo en la moneda base (se muestran en ella; no se suman monedas).
                         val base = vm.baseCurrency
@@ -324,14 +344,6 @@ fun AccountsTabScreen(
                                 )
                             }
                         }
-                    }
-                    // Ayuda al final de la lista, debajo de todas las cuentas.
-                    item(key = "hint") {
-                        Text(
-                            "Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.",
-                            style = LocalSageType.current.caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                 }
             }
