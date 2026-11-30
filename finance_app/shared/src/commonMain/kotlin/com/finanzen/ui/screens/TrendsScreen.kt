@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +52,7 @@ import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
+import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.DemoDataViewModel
 import com.finanzen.viewmodel.TrendGrouping
 import com.finanzen.viewmodel.TrendsData
@@ -69,6 +71,14 @@ fun TrendsScreen(onBack: () -> Unit, vm: TrendsViewModel = koinViewModel(), demo
     val loadingDemo by demoVm.loading.collectAsState()
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader("Tendencias de gasto", onBack = onBack)
+        // Selector fijo bajo el título, a la misma altura que en Resumen.
+        MonthSelector(
+            label = formatMesAnio(month),
+            onPrev = { vm.shiftMonth(-1) },
+            onNext = { vm.shiftMonth(1) },
+            modifier = Modifier.padding(horizontal = LocalSpacing.current.lg),
+            onLabelClick = vm::goToCurrentMonth,
+        )
         val current = data
         when {
             current == null || loadingDemo -> LoadingState(Modifier.fillMaxWidth())
@@ -77,15 +87,7 @@ fun TrendsScreen(onBack: () -> Unit, vm: TrendsViewModel = koinViewModel(), demo
 
             else -> ScreenList {
                 item(key = "controls") {
-                    Column {
-                        SegmentedControl(TrendGrouping.entries, grouping, vm::setGrouping, label = { it.label })
-                        MonthSelector(
-                            label = formatMesAnio(month),
-                            onPrev = { vm.shiftMonth(-1) },
-                            onNext = { vm.shiftMonth(1) },
-                            onLabelClick = vm::goToCurrentMonth,
-                        )
-                    }
+                    SegmentedControl(TrendGrouping.entries, grouping, vm::setGrouping, label = { it.label })
                 }
                 item(key = "average") { AverageCard(current) }
                 item(key = "split") { SplitCard(current) }

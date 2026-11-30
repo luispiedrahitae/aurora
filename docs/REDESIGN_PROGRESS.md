@@ -321,3 +321,6 @@ categorías (en cascada).
 - Gráfico Ingresos vs gastos (Resumen): se quitó tocar una barra para ver su detalle y "toca de
   nuevo para ver el total". La cabecera muestra solo el total de la pantalla ("Total de 2026" en
   Año, "Total de noviembre" en Mes); en Mes el gráfico sigue centrado en hoy (`scrollToIndex`).
+- Selector de mes/año: en Movimientos, Presupuesto, Cuentas, Tendencias, Reportes y Calendario
+  pasa a quedar fijo justo debajo del título, a la misma altura que en Resumen (antes iba dentro
+  de la lista, debajo de buscador, filtros o avisos; en Calendario, dentro de la tarjeta).

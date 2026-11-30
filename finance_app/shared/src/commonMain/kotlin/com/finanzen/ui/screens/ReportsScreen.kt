@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +33,7 @@ import com.finanzen.ui.format.formatMesAnio
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalDateLocale
 import com.finanzen.ui.theme.LocalSageType
+import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.ReportsViewModel
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -54,33 +56,35 @@ fun ReportsScreen(
 
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader(title = "Reportes", onBack = onBack)
+        // Selector fijo bajo el título, a la misma altura que en Resumen.
+        val selectorModifier = Modifier.padding(horizontal = LocalSpacing.current.lg)
+        if (mode == PeriodMode.MONTH) {
+            MonthSelector(
+                label = formatMesAnio(month, LocalDateLocale.current),
+                onPrev = { vm.setMonth(month.plus(DatePeriod(months = -1))) },
+                onNext = { vm.setMonth(month.plus(DatePeriod(months = 1))) },
+                modifier = selectorModifier,
+                onLabelClick = {
+                    val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
+                    vm.setMonth(LocalDate(today.year, today.month, 1))
+                },
+            )
+        } else {
+            YearSelector(
+                label = year.toString(),
+                onPrev = { vm.setYear(year - 1) },
+                onNext = { vm.setYear(year + 1) },
+                modifier = selectorModifier,
+                onLabelClick = { vm.setYear(Clock.System.todayIn(TimeZone.currentSystemDefault()).year) },
+            )
+        }
         ScreenColumn {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SegmentedControl(
-                    options = PeriodMode.entries.toList(),
-                    selected = mode,
-                    onSelect = vm::setMode,
-                    label = { if (it == PeriodMode.MONTH) "Mes" else "Año" },
-                )
-                if (mode == PeriodMode.MONTH) {
-                    MonthSelector(
-                        label = formatMesAnio(month, LocalDateLocale.current),
-                        onPrev = { vm.setMonth(month.plus(DatePeriod(months = -1))) },
-                        onNext = { vm.setMonth(month.plus(DatePeriod(months = 1))) },
-                        onLabelClick = {
-                            val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-                            vm.setMonth(LocalDate(today.year, today.month, 1))
-                        },
-                    )
-                } else {
-                    YearSelector(
-                        label = year.toString(),
-                        onPrev = { vm.setYear(year - 1) },
-                        onNext = { vm.setYear(year + 1) },
-                        onLabelClick = { vm.setYear(Clock.System.todayIn(TimeZone.currentSystemDefault()).year) },
-                    )
-                }
-            }
+            SegmentedControl(
+                options = PeriodMode.entries.toList(),
+                selected = mode,
+                onSelect = vm::setMode,
+                label = { if (it == PeriodMode.MONTH) "Mes" else "Año" },
+            )
             status?.let { s ->
                 InlineNotice(
                     text = if (s.isError) "No se pudo exportar. ${s.message}" else s.message,

@@ -2,7 +2,6 @@ package com.finanzen.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,8 +16,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +48,7 @@ import com.finanzen.ui.components.GroupCard
 import com.finanzen.ui.components.KindAvatar
 import com.finanzen.ui.components.ListRow
 import com.finanzen.ui.components.MoneyText
+import com.finanzen.ui.components.MonthSelector
 import com.finanzen.ui.components.RowDivider
 import com.finanzen.ui.components.ScreenList
 import com.finanzen.ui.components.SubScreenHeader
@@ -65,6 +62,7 @@ import com.finanzen.ui.theme.LocalDateLocale
 import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
+import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.TransactionsViewModel
 import com.finanzen.viewmodel.dayNetMinor
 import kotlinx.datetime.DatePeriod
@@ -117,30 +115,18 @@ fun CalendarScreen(
 
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader(title = "Calendario", onBack = onBack)
+        // Selector fijo bajo el título, a la misma altura que en Resumen.
+        MonthSelector(
+            label = formatMesAnio(month, dateLocale),
+            onPrev = { goToMonth(month.plus(DatePeriod(months = -1))) },
+            onNext = { goToMonth(month.plus(DatePeriod(months = 1))) },
+            modifier = Modifier.padding(horizontal = LocalSpacing.current.lg),
+            onLabelClick = { goToMonth(LocalDate(today.year, today.month, 1)) },
+        )
         ScreenList {
             item {
                 FinanceCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { goToMonth(month.plus(DatePeriod(months = -1))) }) {
-                                Icon(LucideIcons.ChevronLeft, contentDescription = "Mes anterior")
-                            }
-                            Text(
-                                formatMesAnio(month, dateLocale),
-                                style = LocalSageType.current.titleSection,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .clickable(onClickLabel = "Volver al mes actual", role = Role.Button) {
-                                        goToMonth(LocalDate(today.year, today.month, 1))
-                                    }
-                                    .semantics { heading() },
-                            )
-                            IconButton(onClick = { goToMonth(month.plus(DatePeriod(months = 1))) }) {
-                                Icon(LucideIcons.ChevronRight, contentDescription = "Mes siguiente")
-                            }
-                        }
                         Row(Modifier.fillMaxWidth()) {
                             WEEKDAYS.forEach { d ->
                                 Text(

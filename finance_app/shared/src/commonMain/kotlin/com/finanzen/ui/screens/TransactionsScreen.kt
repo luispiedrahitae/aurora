@@ -154,6 +154,17 @@ fun TransactionsScreen(
                     }
                 },
             )
+            // Selector fijo bajo el título, a la misma altura que en Resumen. Buscando se muestra todo
+            // el historial, así que el mes no aplica.
+            if (query.isBlank()) {
+                MonthSelector(
+                    label = formatMesAnio(month, dateLocale),
+                    onPrev = { month = month.plus(DatePeriod(months = -1)) },
+                    onNext = { month = month.plus(DatePeriod(months = 1)) },
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    onLabelClick = { month = LocalDate(today.year, today.month, 1) },
+                )
+            }
             ScreenList(gap = spacing.lg, bottomPadding = FabClearance) {
                 item(key = "filters") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -172,15 +183,6 @@ fun TransactionsScreen(
                             onSelect = { filter = it },
                             label = { it.label },
                         )
-                        // Buscando se muestra todo el historial, así que el mes no aplica.
-                        if (query.isBlank()) {
-                            MonthSelector(
-                                label = formatMesAnio(month, dateLocale),
-                                onPrev = { month = month.plus(DatePeriod(months = -1)) },
-                                onNext = { month = month.plus(DatePeriod(months = 1)) },
-                                onLabelClick = { month = LocalDate(today.year, today.month, 1) },
-                            )
-                        }
                     }
                 }
                 when {

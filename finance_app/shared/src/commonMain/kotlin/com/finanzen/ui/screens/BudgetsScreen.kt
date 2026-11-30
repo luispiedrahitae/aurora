@@ -131,18 +131,18 @@ fun BudgetsScreen(
                     }
                 },
             )
+            // Selector fijo bajo el título, a la misma altura que en Resumen.
+            MonthSelector(
+                label = formatMesAnio(month, dateLocale),
+                onPrev = { vm.setMonth(month.plus(DatePeriod(months = -1))) },
+                onNext = { vm.setMonth(month.plus(DatePeriod(months = 1))) },
+                modifier = Modifier.padding(horizontal = LocalSpacing.current.lg),
+                onLabelClick = { vm.setMonth(LocalDate(today.year, today.month, 1)) },
+            )
             ScreenList(bottomPadding = FabClearance) {
-                item(key = "month") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (showInfo) {
-                            InlineNotice("Cada categoría mantiene el mismo límite mes a mes. Editarlo solo afecta desde ese mes en adelante.")
-                        }
-                        MonthSelector(
-                            label = formatMesAnio(month, dateLocale),
-                            onPrev = { vm.setMonth(month.plus(DatePeriod(months = -1))) },
-                            onNext = { vm.setMonth(month.plus(DatePeriod(months = 1))) },
-                            onLabelClick = { vm.setMonth(LocalDate(today.year, today.month, 1)) },
-                        )
+                if (showInfo) {
+                    item(key = "info") {
+                        InlineNotice("Cada categoría mantiene el mismo límite mes a mes. Editarlo solo afecta desde ese mes en adelante.")
                     }
                 }
                 when {

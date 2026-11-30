@@ -269,6 +269,14 @@ fun AccountsTabScreen(
                         onPayOff = { payingOffAccount = account },
                     )
                 }
+                // Selector fijo bajo el título, a la misma altura que en Resumen.
+                MonthSelector(
+                    label = formatMesAnio(month, LocalDateLocale.current),
+                    onPrev = { month = month.plus(DatePeriod(months = -1)) },
+                    onNext = { month = month.plus(DatePeriod(months = 1)) },
+                    modifier = Modifier.padding(horizontal = spacing.lg),
+                    onLabelClick = { month = LocalDate(today.year, today.month, 1) },
+                )
                 ScreenList(gap = spacing.xl, bottomPadding = FabClearance) {
                     item(key = "summary") {
                         // Totales solo en la moneda base (se muestran en ella; no se suman monedas).
@@ -278,19 +286,11 @@ fun AccountsTabScreen(
                         AccountsSummary(cash, debt, base)
                     }
                     item(key = "month") {
-                        Column {
-                            MonthSelector(
-                                label = formatMesAnio(month, LocalDateLocale.current),
-                                onPrev = { month = month.plus(DatePeriod(months = -1)) },
-                                onNext = { month = month.plus(DatePeriod(months = 1)) },
-                                onLabelClick = { month = LocalDate(today.year, today.month, 1) },
-                            )
-                            Text(
-                                "Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.",
-                                style = LocalSageType.current.caption,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        Text(
+                            "Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.",
+                            style = LocalSageType.current.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     if (nonCreditAccounts.isNotEmpty()) {
                         item(key = "accounts_header") { SectionHeader("Cuentas") }
