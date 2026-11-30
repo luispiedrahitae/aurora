@@ -285,13 +285,6 @@ fun AccountsTabScreen(
                         val debt = creditAccounts.filter { it.currency == base }.sumOf { balances[it.id] ?: it.openingBalanceMinor }
                         AccountsSummary(cash, debt, base)
                     }
-                    item(key = "month") {
-                        Text(
-                            "Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.",
-                            style = LocalSageType.current.caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                     if (nonCreditAccounts.isNotEmpty()) {
                         item(key = "accounts_header") { SectionHeader("Cuentas") }
                         items(nonCreditAccounts, key = { it.id }) { accountRow(it) }
@@ -331,6 +324,14 @@ fun AccountsTabScreen(
                                 )
                             }
                         }
+                    }
+                    // Ayuda al final de la lista, debajo de todas las cuentas.
+                    item(key = "hint") {
+                        Text(
+                            "Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.",
+                            style = LocalSageType.current.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
