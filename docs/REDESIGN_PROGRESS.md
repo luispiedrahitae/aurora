@@ -324,3 +324,6 @@ categorías (en cascada).
 - Selector de mes/año: en Movimientos, Presupuesto, Cuentas, Tendencias, Reportes y Calendario
   pasa a quedar fijo justo debajo del título, a la misma altura que en Resumen (antes iba dentro
   de la lista, debajo de buscador, filtros o avisos; en Calendario, dentro de la tarjeta).
+- Ingresos vs gastos: vuelve a poderse tocar una barra para ver las cifras de ese mes (Año) o
+  día (Mes); tocarla otra vez vuelve al total. Sin los textos de ayuda ("toca de nuevo…") y
+  sin barra preseleccionada: arranca en el total.
