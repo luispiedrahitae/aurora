@@ -211,7 +211,7 @@ fun DashboardScreen(
                                 data.incomeExpenseTrend,
                                 data.currency,
                                 modifier = Modifier.fillMaxWidth(),
-                                initialSelectedIndex = todayIndex,
+                                scrollToIndex = todayIndex,
                                 totalLabel = when (mode) {
                                     PeriodMode.MONTH -> "Total de ${mesLargo(month.month.number)}"
                                     PeriodMode.YEAR -> "Total de $year"

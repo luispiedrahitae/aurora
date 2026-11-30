@@ -3,7 +3,6 @@ package com.finanzen.ui.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +19,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,10 +27,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +46,9 @@ import kotlinx.coroutines.flow.first
  * (hasta 31 puntos) esas mismas columnas ya no caben sin aplastarse — en vez de encogerlas, se
  * mantiene el ancho de columna de referencia (el que usaría un año completo) y el gráfico se
  * desliza horizontalmente, así ambos modos quedan a la misma escala visual de barra.
+ *
+ * La cabecera muestra solo el total del período de la pantalla (el año o el mes elegido); las barras
+ * no se tocan. [scrollToIndex] centra el desplazamiento en esa columna (hoy, en modo Mes).
  */
 @Composable
 fun IncomeExpenseBarChart(
@@ -60,7 +56,7 @@ fun IncomeExpenseBarChart(
     currency: String,
     modifier: Modifier = Modifier,
     description: String = "Ingresos y gastos",
-    initialSelectedIndex: Int? = null,
+    scrollToIndex: Int? = null,
     totalLabel: String = "Total del período",
 ) {
     if (points.isEmpty()) return
@@ -68,30 +64,21 @@ fun IncomeExpenseBarChart(
     val fmt = LocalMoneyFormat.current
     val maxValue = points.maxOf { maxOf(it.incomeMinor, it.expenseMinor) }.coerceAtLeast(1L)
     val n = points.size
-    var selectedIndex by remember(points) { mutableStateOf(initialSelectedIndex) }
-    val highlightColor = MaterialTheme.colorScheme.surfaceVariant
     // Resumen hablado: el lector de pantalla no puede "ver" las barras ni tocarlas una a una.
     val spoken = "$description. Ingresos ${fmt.format(points.sumOf { it.incomeMinor }, currency)}, " +
         "gastos ${fmt.format(points.sumOf { it.expenseMinor }, currency)}"
     FinanceCard(modifier = modifier.semantics { contentDescription = spoken }) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChartHeader(selectedIndex?.let { points.getOrNull(it) }, points, currency, totalLabel)
+            ChartHeader(points, currency, totalLabel)
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columnWidth = maxWidth / REFERENCE_COLUMNS
                 val contentWidth = maxOf(maxWidth, columnWidth * n)
                 val scroll = rememberScrollState()
                 val viewportPx = constraints.maxWidth
-                ScrollToSelection(scroll, points, viewportPx, initialSelectedIndex)
+                ScrollToSelection(scroll, points, viewportPx, scrollToIndex)
                 Box(Modifier.fillMaxWidth().horizontalScroll(scroll)) {
                     Column(Modifier.width(contentWidth), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Canvas(
-                            Modifier.fillMaxWidth().height(150.dp).pointerInput(points) {
-                                detectTapGestures { offset ->
-                                    val tapped = (offset.x / (size.width.toFloat() / n)).toInt().coerceIn(0, n - 1)
-                                    selectedIndex = if (selectedIndex == tapped) null else tapped
-                                }
-                            },
-                        ) {
+                        Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                             val pad = 12f
                             val baselineY = size.height - pad
                             val usableHeight = (baselineY - pad).coerceAtLeast(1f)
@@ -99,15 +86,6 @@ fun IncomeExpenseBarChart(
                             val barWidth = cw * 0.32f
                             val innerGap = cw * 0.06f
                             fun cx(i: Int) = (i + 0.5f) * cw
-
-                            selectedIndex?.let { sel ->
-                                drawRoundRect(
-                                    color = highlightColor,
-                                    topLeft = Offset(cx(sel) - cw / 2f, 0f),
-                                    size = Size(cw, size.height),
-                                    cornerRadius = CornerRadius(8f, 8f),
-                                )
-                            }
 
                             points.forEachIndexed { i, p ->
                                 val centerX = cx(i)
@@ -135,7 +113,7 @@ fun IncomeExpenseBarChart(
                                 }
                             }
                         }
-                        AxisLabels(points, selectedIndex)
+                        AxisLabels(points)
                     }
                 }
             }
@@ -143,7 +121,7 @@ fun IncomeExpenseBarChart(
     }
 }
 
-/** Al cambiar de mes, el gráfico desplazable vuelve al inicio, o se centra en la barra de hoy. */
+/** Al cambiar de mes, el gráfico desplazable vuelve al inicio, o se centra en la columna indicada. */
 @Composable
 private fun ScrollToSelection(scroll: ScrollState, points: List<TrendPoint>, viewportPx: Int, selectedIndex: Int?) {
     LaunchedEffect(points, viewportPx) {
@@ -156,41 +134,38 @@ private fun ScrollToSelection(scroll: ScrollState, points: List<TrendPoint>, vie
 }
 
 /**
- * Cabecera de alto fijo: sin barra elegida muestra el total del período; con una barra, sus cifras.
- * La leyenda es a la vez el rótulo de cada cifra, así "Ingresos" y "Gastos" no se repiten y nada se
- * reacomoda al cambiar de barra o de mes.
+ * Cabecera: el total del período. La leyenda es a la vez el rótulo de cada cifra, así "Ingresos" y
+ * "Gastos" no se repiten.
  */
 @Composable
-private fun ChartHeader(selected: TrendPoint?, points: List<TrendPoint>, currency: String, totalLabel: String) {
+private fun ChartHeader(points: List<TrendPoint>, currency: String, totalLabel: String) {
     val finance = LocalFinanceColors.current
     val fmt = LocalMoneyFormat.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            selected?.label?.let { "$it · toca de nuevo para ver el total" } ?: "$totalLabel · toca una barra para ver el detalle",
+            totalLabel,
             style = LocalSageType.current.caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            ChartFigure(finance.income, "Ingresos", fmt.format(selected?.incomeMinor ?: points.sumOf { it.incomeMinor }, currency), Modifier.weight(1f))
-            ChartFigure(finance.expense, "Gastos", fmt.format(selected?.expenseMinor ?: points.sumOf { it.expenseMinor }, currency), Modifier.weight(1f))
+            ChartFigure(finance.income, "Ingresos", fmt.format(points.sumOf { it.incomeMinor }, currency), Modifier.weight(1f))
+            ChartFigure(finance.expense, "Gastos", fmt.format(points.sumOf { it.expenseMinor }, currency), Modifier.weight(1f))
         }
     }
 }
 
-/** Rótulos del eje, uno por columna; el de la barra elegida va resaltado. */
+/** Rótulos del eje, uno por columna. */
 @Composable
-private fun AxisLabels(points: List<TrendPoint>, selectedIndex: Int?) {
+private fun AxisLabels(points: List<TrendPoint>) {
     Row(Modifier.fillMaxWidth()) {
-        points.forEachIndexed { i, p ->
-            val isSelected = i == selectedIndex
+        points.forEach { p ->
             Text(
                 p.axisLabel,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (isSelected) FontWeight.SemiBold else null,
-                color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )

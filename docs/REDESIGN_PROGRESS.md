@@ -314,3 +314,10 @@ lo marcado "revisión en código" (montos en una línea, leyendas, avisos de tar
 Revisado sin bugs: `MoneyField` (solo dígitos, sin ambigüedad de separadores), recordatorios con
 fecha pasada (Android los cancela), Tendencias en meses pasados/futuros/vacíos, borrado de
 categorías (en cascada).
+
+## Ajustes tras la prueba en el celular (29-nov-2026)
+
+- APK instalado en el S23 (RFCX61H187R).
+- Gráfico Ingresos vs gastos (Resumen): se quitó tocar una barra para ver su detalle y "toca de
+  nuevo para ver el total". La cabecera muestra solo el total de la pantalla ("Total de 2026" en
+  Año, "Total de noviembre" en Mes); en Mes el gráfico sigue centrado en hoy (`scrollToIndex`).
