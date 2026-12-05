@@ -349,7 +349,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   mes, sin comisiones).
 - ViewModel: un plazo fijo siempre es aporte mensual el mismo día del inicio; el catch-up deja de
   registrar cuotas al vencer. Al vencer no se cierra solo (hay que poner el monto pagado).
-- UI: botones separados, como estaban. Fondos tiene su botón "Nuevo fondo", Suscripciones su
+- UI: botones separados, como estaban. Fondos crea con el + flotante de abajo a la derecha (sin fondos abiertos abre "Nuevo fondo"
+  directo; con fondos abre la hoja, que suma "Crear un fondo nuevo" a aportar/retirar/cerrar), Suscripciones su
   "Nueva suscripción" y el + de Movimientos solo Gasto/Ingreso/Transferencia (se quitaron los chips
   "Suscripción" y "Aporte a fondo" del formulario de movimiento). Al abrirse desde Fondos o
   Suscripciones el formulario no muestra el selector de tipo. El formulario

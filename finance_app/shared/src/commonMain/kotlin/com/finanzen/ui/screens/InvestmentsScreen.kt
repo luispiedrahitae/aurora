@@ -173,6 +173,10 @@ fun InvestmentsScreen(
             accountNameById = accountNameById,
             contributionsByInvestment = contributionsByInvestment,
             onDismiss = { showFundSheet = false },
+            onNewFund = {
+                showFundSheet = false
+                creating = true
+            },
             onConfirm = { id, action, amountMinor, accountId ->
                 when (action) {
                     FundAction.Contribute -> vm.contribute(id, amountMinor, accountId)
@@ -253,13 +257,10 @@ fun InvestmentsScreen(
                 }
                 item(key = "open_header") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SectionHeader("Abiertos", Modifier.weight(1f))
-                            CardAction("Nuevo fondo", trailing = LucideIcons.Plus, onClick = { creating = true })
-                        }
+                        SectionHeader("Abiertos")
                         if (open.isNotEmpty()) {
                             Text(
-                                "Toca un fondo para ver sus aportes; mantén pulsado para editarlo. Usa + para aportar, retirar o cerrar.",
+                                "Toca un fondo para ver sus aportes; mantén pulsado para editarlo. Usa + para crear un fondo o para aportar, retirar o cerrar.",
                                 style = LocalSageType.current.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -271,7 +272,7 @@ fun InvestmentsScreen(
                         EmptyState(
                             icon = LucideIcons.TrendingUp,
                             title = "Sin fondos abiertos",
-                            subtitle = "Toca Nuevo fondo para crear el primero; sus aportes se registran en Movimientos.",
+                            subtitle = "Toca + para crear el primero; sus aportes se registran en Movimientos.",
                         )
                     }
                 } else {
@@ -343,14 +344,13 @@ fun InvestmentsScreen(
                 }
             }
         }
-        if (open.isNotEmpty()) {
-            // Mismo botón que en Movimientos: Aportar/Retirar/Cerrar se eligen en la hoja.
-            AddFab(
-                label = "Aportar, retirar o cerrar",
-                onClick = { showFundSheet = true },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            )
-        }
+        // Mismo botón que en Suscripciones y Movimientos. Sin fondos abiertos crea uno directo; con
+        // fondos abre la hoja, que ofrece crear uno nuevo o aportar, retirar o cerrar.
+        AddFab(
+            label = if (open.isEmpty()) "Nuevo fondo" else "Nuevo fondo, aportar, retirar o cerrar",
+            onClick = { if (open.isEmpty()) creating = true else showFundSheet = true },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
         BottomSnackbarHost(snackbarHostState, aboveFab = true)
     }
 }
@@ -381,6 +381,12 @@ private fun ArchivedInvestmentItem(investment: Investment, accountName: String, 
 
 private enum class FundAction { Contribute, Withdraw, Close }
 
+private fun fundActionLabel(action: FundAction): String = when (action) {
+    FundAction.Contribute -> "Aportar"
+    FundAction.Withdraw -> "Retirar"
+    FundAction.Close -> "Cerrar"
+}
+
 /**
  * Sheet del FAB "Movimiento": elige inversión abierta, acción y monto. Aportar y Retirar piden un
  * monto > 0 y no cierran nada. Cerrar pide el retiro final (0 si ya se retiró todo) y muestra en vivo
@@ -394,6 +400,7 @@ private fun FundActionSheet(
     accountNameById: Map<Long, String>,
     contributionsByInvestment: Map<Long, List<TransactionRow>>,
     onDismiss: () -> Unit,
+    onNewFund: () -> Unit,
     onConfirm: (investmentId: Long, action: FundAction, amountMinor: Long, accountId: Long?) -> Unit,
 ) {
     var selectedId by remember { mutableStateOf(investments.first().id) }
@@ -426,18 +433,13 @@ private fun FundActionSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SheetHeader(title = "Mover dinero de un fondo", onDismiss = onDismiss)
+            CardAction("Crear un fondo nuevo", trailing = LucideIcons.Plus, onClick = onNewFund)
             // Mismas pastillas que Gasto/Ingreso/Transferencia en TransactionFormScreen.
             SegmentedControl(
                 options = FundAction.entries.toList(),
                 selected = action,
                 onSelect = { action = it },
-                label = {
-                    when (it) {
-                        FundAction.Contribute -> "Aportar"
-                        FundAction.Withdraw -> "Retirar"
-                        FundAction.Close -> "Cerrar"
-                    }
-                },
+                label = ::fundActionLabel,
             )
             PickerField(
                 label = "Fondo",
