@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -111,12 +112,12 @@ fun InvestmentsScreen(
     val archived by vm.archivedInvestments.collectAsState()
     val accounts by vm.accounts.collectAsState()
     val contributionsByInvestment by vm.contributionsByInvestment.collectAsState()
-    var showFundSheet by remember { mutableStateOf(false) }
+    // Hoja del +: pestaña Movimientos (aportar/retirar/cerrar) o Nuevo fondo; null = cerrada.
+    var fundSheet by remember { mutableStateOf<FundSheetTab?>(null) }
     var pendingMovementDelete by remember { mutableStateOf<TransactionRow?>(null) }
     var pendingHardDelete by remember { mutableStateOf<Investment?>(null) }
     var archivedExpanded by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<Long?>(null) }
-    var creating by remember { mutableStateOf(false) }
     // Cerrar una inversión mueve el fondo a "Cerradas" y fija su rendimiento: se confirma antes.
     var pendingClose by remember { mutableStateOf<Pair<Investment, Long>?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -166,17 +167,14 @@ fun InvestmentsScreen(
         )
     }
 
-    if (showFundSheet && open.isNotEmpty()) {
+    if (fundSheet == FundSheetTab.Movements && open.isNotEmpty()) {
         FundActionSheet(
             investments = open,
             accounts = accounts,
             accountNameById = accountNameById,
             contributionsByInvestment = contributionsByInvestment,
-            onDismiss = { showFundSheet = false },
-            onNewFund = {
-                showFundSheet = false
-                creating = true
-            },
+            onDismiss = { fundSheet = null },
+            onSwitchToNewFund = { fundSheet = FundSheetTab.NewFund },
             onConfirm = { id, action, amountMinor, accountId ->
                 when (action) {
                     FundAction.Contribute -> vm.contribute(id, amountMinor, accountId)
@@ -187,7 +185,7 @@ fun InvestmentsScreen(
                         pendingClose = inv to amountMinor
                     }
                 }
-                showFundSheet = false
+                fundSheet = null
             },
         )
     }
@@ -225,8 +223,16 @@ fun InvestmentsScreen(
     editingId?.let { id ->
         TransactionFormScreen(transactionId = null, investmentId = id, onDismiss = { editingId = null })
     }
-    if (creating) {
-        TransactionFormScreen(transactionId = null, initialKind = "INVESTMENT", onDismiss = { creating = false })
+    if (fundSheet == FundSheetTab.NewFund) {
+        // Sin fondos abiertos la pestaña Movimientos no tendría nada: el formulario va solo.
+        val tabs: (@Composable ((() -> Unit) -> Unit) -> Unit)? = if (open.isEmpty()) {
+            null
+        } else {
+            { guardLeave -> FundSheetTabs(FundSheetTab.NewFund) { tab -> guardLeave { fundSheet = tab } } }
+        }
+        CompositionLocalProvider(LocalFormHeaderContent provides tabs) {
+            TransactionFormScreen(transactionId = null, initialKind = "INVESTMENT", onDismiss = { fundSheet = null })
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -345,10 +351,10 @@ fun InvestmentsScreen(
             }
         }
         // Mismo botón que en Suscripciones y Movimientos. Sin fondos abiertos crea uno directo; con
-        // fondos abre la hoja, que ofrece crear uno nuevo o aportar, retirar o cerrar.
+        // fondos abre la hoja con las pestañas Movimientos | Nuevo fondo.
         AddFab(
             label = if (open.isEmpty()) "Nuevo fondo" else "Nuevo fondo, aportar, retirar o cerrar",
-            onClick = { if (open.isEmpty()) creating = true else showFundSheet = true },
+            onClick = { fundSheet = if (open.isEmpty()) FundSheetTab.NewFund else FundSheetTab.Movements },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
         BottomSnackbarHost(snackbarHostState, aboveFab = true)
@@ -387,6 +393,19 @@ private fun fundActionLabel(action: FundAction): String = when (action) {
     FundAction.Close -> "Cerrar"
 }
 
+private enum class FundSheetTab { Movements, NewFund }
+
+/** Pestañas de la hoja del +, con las mismas pastillas que Aportar/Retirar/Cerrar. */
+@Composable
+private fun FundSheetTabs(selected: FundSheetTab, onSelect: (FundSheetTab) -> Unit) {
+    SegmentedControl(
+        options = FundSheetTab.entries.toList(),
+        selected = selected,
+        onSelect = { if (it != selected) onSelect(it) },
+        label = { if (it == FundSheetTab.Movements) "Movimientos" else "Nuevo fondo" },
+    )
+}
+
 /**
  * Sheet del FAB "Movimiento": elige inversión abierta, acción y monto. Aportar y Retirar piden un
  * monto > 0 y no cierran nada. Cerrar pide el retiro final (0 si ya se retiró todo) y muestra en vivo
@@ -400,7 +419,7 @@ private fun FundActionSheet(
     accountNameById: Map<Long, String>,
     contributionsByInvestment: Map<Long, List<TransactionRow>>,
     onDismiss: () -> Unit,
-    onNewFund: () -> Unit,
+    onSwitchToNewFund: () -> Unit,
     onConfirm: (investmentId: Long, action: FundAction, amountMinor: Long, accountId: Long?) -> Unit,
 ) {
     var selectedId by remember { mutableStateOf(investments.first().id) }
@@ -433,7 +452,7 @@ private fun FundActionSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SheetHeader(title = "Mover dinero de un fondo", onDismiss = onDismiss)
-            CardAction("Crear un fondo nuevo", trailing = LucideIcons.Plus, onClick = onNewFund)
+            FundSheetTabs(FundSheetTab.Movements) { onSwitchToNewFund() }
             // Mismas pastillas que Gasto/Ingreso/Transferencia en TransactionFormScreen.
             SegmentedControl(
                 options = FundAction.entries.toList(),

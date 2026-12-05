@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -74,6 +75,13 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
+
+/**
+ * Contenido extra bajo el título del formulario (p. ej. las pestañas de Fondos). Recibe `guardLeave(action)`,
+ * que corre `action` directo si el formulario está limpio o tras confirmar "¿Descartar cambios?" si no.
+ * Va por CompositionLocal y no como parámetro para no cambiar la firma de [TransactionFormScreen].
+ */
+internal val LocalFormHeaderContent = staticCompositionLocalOf<(@Composable (guardLeave: (() -> Unit) -> Unit) -> Unit)?> { null }
 
 /** Alta/edición de movimiento, en un [ModalBottomSheet] (no una pantalla completa) — mismo patrón
  * que `AccountFormDialog` en `AccountsTabScreen.kt`. El estado de qué mostrar (nuevo/edición) vive
@@ -196,6 +204,14 @@ fun TransactionFormScreen(
     var confirmDiscard by remember { mutableStateOf(false) }
     val requestDismiss = { if (dirty) confirmDiscard = true else onDismiss() }
     if (confirmDiscard) DiscardChangesDialog(onDiscard = onDismiss, onKeepEditing = { confirmDiscard = false })
+    var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
+    pendingLeave?.let { leave ->
+        DiscardChangesDialog(onDiscard = {
+            pendingLeave = null
+            leave()
+        }, onKeepEditing = { pendingLeave = null })
+    }
+    val guardLeave: (() -> Unit) -> Unit = { action -> if (dirty) pendingLeave = action else action() }
     val sheetState = rememberGuardedSheetState(dirty) { confirmDiscard = true }
     ModalBottomSheet(
         onDismissRequest = requestDismiss,
@@ -219,6 +235,7 @@ fun TransactionFormScreen(
                 },
                 onDismiss = requestDismiss,
             )
+            LocalFormHeaderContent.current?.invoke(guardLeave)
 
             // Editar un movimiento vinculado a una suscripción/inversión reemplaza el selector de tipo
             // por sus propios campos (más abajo) — no tiene sentido "cambiar el tipo" de algo que ya
