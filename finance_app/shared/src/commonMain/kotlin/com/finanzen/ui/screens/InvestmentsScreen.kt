@@ -116,6 +116,7 @@ fun InvestmentsScreen(
     var pendingHardDelete by remember { mutableStateOf<Investment?>(null) }
     var archivedExpanded by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<Long?>(null) }
+    var creating by remember { mutableStateOf(false) }
     // Cerrar una inversión mueve el fondo a "Cerradas" y fija su rendimiento: se confirma antes.
     var pendingClose by remember { mutableStateOf<Pair<Investment, Long>?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -220,6 +221,9 @@ fun InvestmentsScreen(
     editingId?.let { id ->
         TransactionFormScreen(transactionId = null, investmentId = id, onDismiss = { editingId = null })
     }
+    if (creating) {
+        TransactionFormScreen(transactionId = null, initialKind = "INVESTMENT", onDismiss = { creating = false })
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -249,7 +253,10 @@ fun InvestmentsScreen(
                 }
                 item(key = "open_header") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SectionHeader("Abiertos")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SectionHeader("Abiertos", Modifier.weight(1f))
+                            CardAction("Nuevo fondo", trailing = LucideIcons.Plus, onClick = { creating = true })
+                        }
                         if (open.isNotEmpty()) {
                             Text(
                                 "Toca un fondo para ver sus aportes; mantén pulsado para editarlo. Usa + para aportar, retirar o cerrar.",
@@ -264,7 +271,7 @@ fun InvestmentsScreen(
                         EmptyState(
                             icon = LucideIcons.TrendingUp,
                             title = "Sin fondos abiertos",
-                            subtitle = "Créalo desde Nuevo movimiento › Aporte a fondo; los aportes se registran en Movimientos.",
+                            subtitle = "Toca Nuevo fondo para crear el primero; sus aportes se registran en Movimientos.",
                         )
                     }
                 } else {

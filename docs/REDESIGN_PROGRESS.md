@@ -349,8 +349,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   mes, sin comisiones).
 - ViewModel: un plazo fijo siempre es aporte mensual el mismo día del inicio; el catch-up deja de
   registrar cuotas al vencer. Al vencer no se cierra solo (hay que poner el monto pagado).
-- UI: la pantalla Fondos queda como estaba (el usuario pidió no agregar un botón "Nuevo fondo"); el
-  fondo se crea desde Nuevo movimiento › Aporte a fondo. El formulario
+- UI: botones separados, como estaban. Fondos tiene su botón "Nuevo fondo", Suscripciones su
+  "Nueva suscripción" y el + de Movimientos solo Gasto/Ingreso/Transferencia (se quitaron los chips
+  "Suscripción" y "Aporte a fondo" del formulario de movimiento). Al abrirse desde Fondos o
+  Suscripciones el formulario no muestra el selector de tipo. El formulario
   ("Nuevo fondo"/"Editar fondo") tiene el interruptor "Plazo fijo con cuota fija" con plazo y tasa
   E.A., y muestra vencimiento y lo que recibirías. La tarjeta del fondo muestra barra de avance,
   "Cuota N de M · vence…", aportado frente a esperado (en rojo si va atrasado) y lo estimado al

@@ -52,7 +52,6 @@ import com.finanzen.ui.components.FieldLabel
 import com.finanzen.ui.components.MoneyField
 import com.finanzen.ui.components.PickerField
 import com.finanzen.ui.components.SageButton
-import com.finanzen.ui.components.SageChip
 import com.finanzen.ui.components.SageTextField
 import com.finanzen.ui.components.SegmentedControl
 import com.finanzen.ui.components.SheetHeader
@@ -223,42 +222,21 @@ fun TransactionFormScreen(
 
             // Editar un movimiento vinculado a una suscripción/inversión reemplaza el selector de tipo
             // por sus propios campos (más abajo) — no tiene sentido "cambiar el tipo" de algo que ya
-            // está fijado por el vínculo.
-            if (!isLinkedEdit) {
-                val selectKind: (String) -> Unit = { k ->
-                    kind = k
-                    categoryId = null
-                    subcategoryId = null
-                    showAddSubcategory = false
-                    newSubcategoryName = ""
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SegmentedControl(
-                        options = listOf("EXPENSE", "INCOME", "TRANSFER"),
-                        // Suscripción e Inversión no son pestañas: con una de ellas elegida no se marca ninguna.
-                        selected = kind,
-                        onSelect = selectKind,
-                        label = { kindLabel(it) },
-                    )
-                    // Suscripción/Inversión solo al crear: editar un movimiento sin vínculo edita solo esa fila.
-                    if (existing == null) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("También:", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            SageChip(
-                                "Suscripción",
-                                onClick = { selectKind(if (kind == "SUBSCRIPTION") "EXPENSE" else "SUBSCRIPTION") },
-                                selected = kind == "SUBSCRIPTION",
-                                icon = LucideIcons.Repeat,
-                            )
-                            SageChip(
-                                "Aporte a fondo",
-                                onClick = { selectKind(if (kind == "INVESTMENT") "EXPENSE" else "INVESTMENT") },
-                                selected = kind == "INVESTMENT",
-                                icon = LucideIcons.TrendingUp,
-                            )
-                        }
-                    }
-                }
+            // está fijado por el vínculo. Suscripciones y fondos se crean desde sus propias pantallas,
+            // cada una con su botón, así que ese formulario tampoco muestra el selector.
+            if (!isLinkedEdit && !isRecurringType) {
+                SegmentedControl(
+                    options = listOf("EXPENSE", "INCOME", "TRANSFER"),
+                    selected = kind,
+                    onSelect = { k ->
+                        kind = k
+                        categoryId = null
+                        subcategoryId = null
+                        showAddSubcategory = false
+                        newSubcategoryName = ""
+                    },
+                    label = { kindLabel(it) },
+                )
             }
 
             if (isRecurringType) {
