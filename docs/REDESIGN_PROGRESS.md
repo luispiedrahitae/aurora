@@ -355,9 +355,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   "Suscripción" y "Aporte a fondo" del formulario de movimiento). Al abrirse desde Fondos o
   Suscripciones el formulario no muestra el selector de tipo. El formulario
   ("Nuevo fondo"/"Editar fondo") tiene el interruptor "Plazo fijo con cuota fija" con plazo y tasa
-  E.A., y muestra vencimiento y lo que recibirías. La tarjeta del fondo muestra barra de avance,
-  "Cuota N de M · vence…", aportado frente a esperado (en rojo si va atrasado) y lo estimado al
-  vencer. Datos de ejemplo: fondo "Semilla" de 12 cuotas al 9,5 % E.A.
+  E.A., y muestra vencimiento y lo que recibirías. La tarjeta del fondo quedó limpia (sin barra
+  de avance): solo "cuota N/M" (o "venció") en el subtítulo, como las compras a cuotas. Al
+  expandirla, el pie suma la fila "Al vencer ≈" a Inicial/Aportes/Retirado y una línea con
+  vencimiento y tasa E.A. (en rojo si va atrasado o ya venció). Datos de ejemplo: fondo "Semilla" de 12 cuotas al 9,5 % E.A.
 - Pruebas: `FundScheduleTest` (10), `InvestmentFixedTermTest` (5: guarda plazo, corta al vencer,
   sin plazo igual que antes, editar pone/quita, copia de seguridad) y migración v2 → v3.
   `checkQuality` y `:androidApp:assembleDebug` en verde. Falta la prueba en el celular.

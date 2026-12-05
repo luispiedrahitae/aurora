@@ -51,6 +51,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.finanzen.db.Account
 import com.finanzen.db.Investment
@@ -512,11 +513,21 @@ private fun InvestmentItem(
     val totals = InvestmentsViewModel.fundTotals(movements)
     var showHistory by remember { mutableStateOf(false) }
     val plan = InvestmentsViewModel.scheduleOf(investment)
-    // Un plazo fijo vencido ya no tiene próxima cuota.
-    val next = investment.nextContributionDate?.takeIf { investment.periodic == 1L && (plan == null || plan.includes(it)) }
-    val subtitle = accountName + (next?.let { " · próximo ${formatDiaMes(it, dateLocale)}" } ?: "")
     // Rendimiento solo con el fondo cerrado: abierto y sin retiros daría un −100% engañoso.
     val closed = investment.closedDate != null
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays() }
+    // Plazo fijo abierto: la tarjeta solo dice en qué cuota va ("cuota 4/12", como las compras a
+    // cuotas); el detalle (vencimiento, tasa, lo que recibirías) va al pie del historial.
+    val subtitle = accountName + when {
+        plan != null && !closed && plan.isMatured(today) -> " · venció"
+
+        plan != null && !closed -> " · cuota ${plan.installmentsDue(today)}/${plan.termMonths}"
+
+        investment.periodic == 1L && investment.nextContributionDate != null ->
+            " · próximo ${formatDiaMes(investment.nextContributionDate, dateLocale)}"
+
+        else -> ""
+    }
     val yieldMinor = investment.yieldMinor ?: 0L
     val contributed = (investment.withdrawnAmountMinor ?: 0L) - yieldMinor
     val yieldPct = if (closed && contributed != 0L) yieldMinor * 100.0 / contributed else null
@@ -566,10 +577,6 @@ private fun InvestmentItem(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (plan != null && !closed) {
-                    Spacer(Modifier.height(spacing.md))
-                    FixedTermProgress(plan, totals.contributedMinor, investment.currency)
-                }
             }
             ExpandableSection(showHistory) {
                 // Mismo formato que los movimientos de una cuenta expandida (AccountMovementRow), sin
@@ -617,6 +624,9 @@ private fun InvestmentItem(
                             if (closed) {
                                 MovementSummaryRow("Rendimiento", yieldMinor, investment.currency, colorOverride = yieldColor, modifier = indent, pct = yieldPct)
                             }
+                            if (plan != null && !closed) {
+                                FixedTermSummary(plan, totals.contributedMinor, investment.currency, today, indent)
+                            }
                         }
                         // Editar visible (además de mantener pulsado, que nadie descubre solo).
                         if (onEdit != null) {
@@ -629,42 +639,25 @@ private fun InvestmentItem(
     }
 }
 
-/** Avance de un plazo fijo: cuotas, vencimiento, aportado frente a lo esperado y lo que recibirías. */
+/** Pie del historial de un plazo fijo, con las mismas filas que Inicial/Aportes/Retirado: lo que
+ * recibirías al vencer y una línea de apoyo con vencimiento y tasa (o el aviso de atraso/vencido). */
 @Composable
-private fun FixedTermProgress(plan: FundSchedule, contributedMinor: Long, currency: String) {
+private fun FixedTermSummary(plan: FundSchedule, contributedMinor: Long, currency: String, today: Long, indent: Modifier) {
     val money = LocalMoneyFormat.current
     val dateLocale = LocalDateLocale.current
     val finance = LocalFinanceColors.current
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays() }
-    val due = plan.installmentsDue(today)
-    val expected = plan.expectedContributedMinor(today)
-    val behind = contributedMinor < expected
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        ProgressBar(fraction = due.toFloat() / plan.termMonths, modifier = Modifier.fillMaxWidth())
-        val maturity = formatFechaCorta(plan.maturityEpochDay, dateLocale)
-        Text(
-            if (plan.isMatured(today)) {
-                "Venció el $maturity: ciérralo con el monto que te pagaron."
-            } else {
-                "Cuota $due de ${plan.termMonths} · vence el $maturity"
-            },
-            style = LocalSageType.current.caption,
-            color = muted,
-        )
-        Text(
-            "Aportado ${money.format(contributedMinor, currency)} de ${money.format(expected, currency)} esperado",
-            style = LocalSageType.current.caption,
-            color = if (behind) finance.expense else muted,
-        )
-        plan.projectedAtMaturityMinor()?.let {
-            Text(
-                "Al vencer recibirías ≈ ${money.format(it, currency)} (${formatPercent(plan.annualRate)} E.A.)",
-                style = LocalSageType.current.caption,
-                color = muted,
-            )
-        }
+    plan.projectedAtMaturityMinor()?.let {
+        MovementSummaryRow("Al vencer ≈", it, currency, colorOverride = MaterialTheme.colorScheme.onSurface, signed = false, modifier = indent)
     }
+    val maturity = formatFechaCorta(plan.maturityEpochDay, dateLocale)
+    val shortfall = plan.expectedContributedMinor(today) - contributedMinor
+    val (note, color) = when {
+        plan.isMatured(today) -> "Venció el $maturity: ciérralo con el monto que te pagaron." to finance.expense
+        shortfall > 0 -> "Vas ${money.format(shortfall, currency)} por debajo de lo esperado." to finance.expense
+        else -> "Vence el $maturity · ${formatPercent(plan.annualRate)} E.A." to muted
+    }
+    Text(note, style = LocalSageType.current.caption, color = color, modifier = indent)
 }
 
 /** Encabezado común de las cards (abierta y cerrada): mismo avatar y columna de nombre en todas. */
@@ -674,7 +667,7 @@ private fun InvestmentHeader(name: String, subtitle: String, trailing: @Composab
         IconAvatar(Icons.AutoMirrored.Outlined.TrendingUp)
         Column(modifier = Modifier.weight(1f)) {
             Text(name, style = LocalSageType.current.titleCard)
-            Text(subtitle, style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         trailing()
     }
