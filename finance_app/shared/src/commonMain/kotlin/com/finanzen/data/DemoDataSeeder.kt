@@ -1,6 +1,7 @@
 package com.finanzen.data
 
 import com.finanzen.db.FinanzenDb
+import com.finanzen.domain.FundSchedule
 import com.finanzen.domain.InstallmentMath
 import com.finanzen.domain.RecurrenceSchedule
 import com.finanzen.domain.daysInMonth
@@ -252,6 +253,8 @@ private fun seedRecurringInstruments(
     }
     investRepo.updateNextContribution(investId, investDue.next)
 
+    seedFixedTermFund(txRepo, investRepo, investmentCategoryId, savingsAccountId, currency, scale, todayEpochDay)
+
     // Plan de cuotas: compra financiada desde enero 2025 en la tarjeta de crédito nueva, cuota el día 15.
     cardRepo.add(creditAccountId, "4242", "VISA", creditLimitMinor = 5000L * scale, cutoffDay = 20L, dueDay = 5L, interestRate = 45.0)
     val card = cardRepo.byAccount(creditAccountId) ?: error("tarjeta recién creada no encontrada")
@@ -373,3 +376,44 @@ private fun scaleFor(decimals: Long): Long {
     repeat(decimals.toInt()) { r *= 10 }
     return r
 }
+
+/** Ahorro a plazo fijo con cuota fija (tipo "Semilla"): 12 cuotas desde el día 20 de hace 4 meses. */
+private fun seedFixedTermFund(
+    txRepo: TransactionRepository,
+    investRepo: InvestmentRepository,
+    investmentCategoryId: Long,
+    savingsAccountId: Long,
+    currency: String,
+    scale: Long,
+    todayEpochDay: Long,
+) {
+    val today = LocalDate.fromEpochDays(todayEpochDay.toInt())
+    val firstOfStartMonth = LocalDate(today.year, today.month.number, 1).plus(DatePeriod(months = -SEED_FUND_MONTHS_AGO))
+    val seedStart = LocalDate(firstOfStartMonth.year, firstOfStartMonth.month.number, SEED_FUND_DAY).toEpochDays()
+    val seedMinor = SEED_FUND_UNITS * scale
+    val seedId = investRepo.add(
+        name = "Semilla",
+        amountMinor = seedMinor,
+        currency = currency,
+        accountId = savingsAccountId,
+        categoryId = investmentCategoryId,
+        periodic = true,
+        frequency = "MONTHLY",
+        intervalCount = SEED_FUND_DAY.toLong(),
+        nextContributionDate = seedStart,
+        startDate = seedStart,
+    )
+    investRepo.setFixedTerm(seedId, SEED_FUND_TERM.toLong(), SEED_FUND_RATE)
+    val seedPlan = FundSchedule(seedStart, SEED_FUND_TERM, seedMinor, SEED_FUND_RATE)
+    val seedDue = RecurrenceSchedule.occurrencesDueUpTo(seedStart, todayEpochDay, "MONTHLY", SEED_FUND_DAY.toLong())
+    seedDue.dates.filter(seedPlan::includes).forEach { day ->
+        txRepo.add(savingsAccountId, investmentCategoryId, seedMinor, currency, day, "Aporte: Semilla", "EXPENSE", investmentId = seedId)
+    }
+    investRepo.updateNextContribution(seedId, seedDue.next)
+}
+
+private const val SEED_FUND_DAY = 20
+private const val SEED_FUND_TERM = 12
+private const val SEED_FUND_RATE = 0.095
+private const val SEED_FUND_MONTHS_AGO = 4
+private const val SEED_FUND_UNITS = 50L

@@ -85,7 +85,7 @@ class SettingsRepositoryTest {
         val categoryId = db.categoryQueries.selectAll().executeAsList().single().id
         db.subscriptionQueries.insert("Streaming", 40000, "COP", categoryId, null, "MONTHLY", 5, 0, 1, 1)
         db.investmentQueries.insertFull(
-            "CDT", 100000, "COP", null, categoryId, 0, null, null, null, 0, "CLOSED", 110000, 10, 10000,
+            "CDT", 100000, "COP", null, categoryId, 0, null, null, null, 0, "CLOSED", 110000, 10, 10000, null, null,
         )
         db.fundSimulationQueries.insert("Fondo", "COP", 500000, 20000, 12, "FIXED", 0.05, 0.08, 0.12, 0.09, 0.01, 0.0, 0)
 

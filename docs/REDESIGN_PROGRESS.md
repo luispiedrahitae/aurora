@@ -331,3 +331,29 @@ categorías (en cascada).
   asignar queda el botón "Nuevo presupuesto".
 - Cuentas: el texto de ayuda ("Abre una cuenta para ver sus movimientos…") pasa a un botón de
   información en el título, igual que en Presupuesto (aviso que se abre y cierra).
+- Datos de la app: se borraron (copia en `~/.finanzen/phone-backup-2026-11-29/finanzen.db`) para
+  cargar los de ejemplo desde Movimientos › "Cargar datos de ejemplo".
+
+## Fondos a plazo fijo con cuota fija (4-dic-2026)
+
+Pedido: poder crear un fondo con nombre como "Semilla" de Bancolombia (plazo fijo y cuota fija).
+Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "Nuevo fondo" y
+"Simular un fondo" quedan como dos botones separados, sin conexión entre ellos.
+
+- Datos: migración `2.sqm` (v2 → v3) agrega `termMonths` y `annualRate` a `Investment` (null = sin
+  plazo; los fondos existentes no cambian). Esquema v2 congelado en `databases/2.db`. La copia de
+  seguridad los incluye; las copias viejas se restauran sin plazo. Consulta aparte `setFixedTerm`
+  para no cambiar las firmas de `add`/`update` (baseline de Detekt intacto).
+- Dominio: `domain/FundSchedule.kt` — vencimiento (inicio + plazo en meses, recortando fin de mes),
+  cuotas vencidas, aportado esperado y saldo al vencer con `FundProjector` (cuota al inicio de cada
+  mes, sin comisiones).
+- ViewModel: un plazo fijo siempre es aporte mensual el mismo día del inicio; el catch-up deja de
+  registrar cuotas al vencer. Al vencer no se cierra solo (hay que poner el monto pagado).
+- UI: botón "Nuevo fondo" junto a "Abiertos" en Fondos (visible también sin fondos). El formulario
+  ("Nuevo fondo"/"Editar fondo") tiene el interruptor "Plazo fijo con cuota fija" con plazo y tasa
+  E.A., y muestra vencimiento y lo que recibirías. La tarjeta del fondo muestra barra de avance,
+  "Cuota N de M · vence…", aportado frente a esperado (en rojo si va atrasado) y lo estimado al
+  vencer. Datos de ejemplo: fondo "Semilla" de 12 cuotas al 9,5 % E.A.
+- Pruebas: `FundScheduleTest` (10), `InvestmentFixedTermTest` (5: guarda plazo, corta al vencer,
+  sin plazo igual que antes, editar pone/quita, copia de seguridad) y migración v2 → v3.
+  `checkQuality` y `:androidApp:assembleDebug` en verde. Falta la prueba en el celular.

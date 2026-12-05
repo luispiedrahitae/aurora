@@ -1,0 +1,4 @@
+-- Migración 2 → 3: fondos reales a plazo fijo con cuota fija (plazo en meses y tasa efectiva anual).
+-- Ambas columnas aceptan null: los fondos que ya existían siguen como fondos sin plazo.
+ALTER TABLE Investment ADD COLUMN termMonths INTEGER;
+ALTER TABLE Investment ADD COLUMN annualRate REAL;

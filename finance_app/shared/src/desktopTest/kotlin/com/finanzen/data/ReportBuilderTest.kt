@@ -366,7 +366,7 @@ class ReportBuilderTest {
         // Bug (cacería nov-2026): "Total invertido" sumaba el monto de UN aporte de cada fondo y
         // mezclaba monedas.
         fun inv(id: Long, amount: Long, currency: String) = com.finanzen.db.Investment(
-            id, "Fondo $id", amount, currency, null, 1, 1, "MONTHLY", 5, null, 0, "OPEN", null, null, null,
+            id, "Fondo $id", amount, currency, null, 1, 1, "MONTHLY", 5, null, 0, "OPEN", null, null, null, null, null,
         )
         val lines = ReportBuilder.periodSummaryPdfLines(
             periodLabel = "2026",

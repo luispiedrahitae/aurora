@@ -1,5 +1,5 @@
--- ponytail: tabla nueva sin migración (proyecto pre-release, mismo patrón que InstallmentPlan) —
--- requiere reinstalar/limpiar la BD de desarrollo. categoryId es NOT NULL: siempre se resuelve a la
+-- Tabla original sin migración (proyecto pre-release, mismo patrón que InstallmentPlan). Las columnas
+-- termMonths/annualRate llegaron con la migración 2.sqm. categoryId es NOT NULL: siempre se resuelve a la
 -- categoría de sistema "Inversiones/Inversión" (ver InvestmentsViewModel.addInvestment y
 -- DefaultSeed.kt), no se elige a mano.
 CREATE TABLE Investment (
@@ -17,7 +17,9 @@ CREATE TABLE Investment (
     status               TEXT NOT NULL DEFAULT 'OPEN',      -- OPEN | CLOSED | ARCHIVED
     withdrawnAmountMinor INTEGER,
     closedDate           INTEGER,
-    yieldMinor           INTEGER                            -- retirado − aportado; puede ser negativo
+    yieldMinor           INTEGER,                           -- retirado − aportado; puede ser negativo
+    termMonths           INTEGER,                           -- plazo fijo en meses (cuota fija mensual); null = sin plazo
+    annualRate           REAL                               -- tasa efectiva anual del plazo fijo (0.09 = 9 %)
 );
 
 selectOpen:
@@ -52,14 +54,18 @@ lastInsertRowId:
 SELECT last_insert_rowid();
 
 insertFull:
-INSERT INTO Investment(name, amountMinor, currency, accountId, categoryId, periodic, frequency, intervalCount, nextContributionDate, startDate, status, withdrawnAmountMinor, closedDate, yieldMinor)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO Investment(name, amountMinor, currency, accountId, categoryId, periodic, frequency, intervalCount, nextContributionDate, startDate, status, withdrawnAmountMinor, closedDate, yieldMinor, termMonths, annualRate)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateNextContribution:
 UPDATE Investment SET nextContributionDate = ? WHERE id = ?;
 
 update:
 UPDATE Investment SET name = ?, amountMinor = ?, currency = ?, accountId = ?, periodic = ?, frequency = ?, intervalCount = ? WHERE id = ?;
+
+-- Plazo fijo con cuota fija: ambos null = fondo sin plazo.
+setFixedTerm:
+UPDATE Investment SET termMonths = ?, annualRate = ? WHERE id = ?;
 
 close:
 UPDATE Investment SET status = 'CLOSED', withdrawnAmountMinor = ?, closedDate = ?, yieldMinor = ?, nextContributionDate = NULL WHERE id = ?;

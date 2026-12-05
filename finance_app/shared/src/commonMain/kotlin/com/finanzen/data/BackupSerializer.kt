@@ -44,7 +44,7 @@ object BackupSerializer {
             InvestmentDto(
                 it.id, it.name, it.amountMinor, it.currency, it.accountId, it.categoryId, it.periodic,
                 it.frequency, it.intervalCount, it.nextContributionDate, it.startDate, it.status,
-                it.withdrawnAmountMinor, it.closedDate, it.yieldMinor,
+                it.withdrawnAmountMinor, it.closedDate, it.yieldMinor, it.termMonths, it.annualRate,
             )
         },
         budgets = db.budgetQueries.selectAll().executeAsList().map {
@@ -161,7 +161,7 @@ object BackupSerializer {
                 db.investmentQueries.insertFull(
                     it.name, it.amountMinor, it.currency, it.accountId?.let { a -> accountIdMap[a] }, resolvedCategoryId(it.categoryId, expenseFallback),
                     it.periodic, it.frequency, it.intervalCount, it.nextContributionDate, it.startDate,
-                    it.status, it.withdrawnAmountMinor, it.closedDate, it.yieldMinor,
+                    it.status, it.withdrawnAmountMinor, it.closedDate, it.yieldMinor, it.termMonths, it.annualRate,
                 )
                 investmentIdMap[it.id] = db.investmentQueries.lastInsertRowId().executeAsOne()
             }

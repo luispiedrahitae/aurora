@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.finanzen.data.RESERVED_CATEGORY_NAMES
 import com.finanzen.db.Card
 import com.finanzen.db.TransactionRow
+import com.finanzen.domain.FundSchedule
 import com.finanzen.domain.InstallmentMath
 import com.finanzen.ui.components.CategoryAvatar
 import com.finanzen.ui.components.ConfirmDialog
@@ -59,7 +60,11 @@ import com.finanzen.ui.components.SwitchRow
 import com.finanzen.ui.components.accountTypeLabel
 import com.finanzen.ui.components.kindLabel
 import com.finanzen.ui.components.rememberGuardedSheetState
+import com.finanzen.ui.format.formatFechaCorta
+import com.finanzen.ui.format.parsePercent
+import com.finanzen.ui.format.percentFieldText
 import com.finanzen.ui.icons.LucideIcons
+import com.finanzen.ui.theme.LocalDateLocale
 import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.InvestmentsViewModel
@@ -135,6 +140,10 @@ fun TransactionFormScreen(
     var dayOfMonth by remember { mutableStateOf(linkedInterval?.takeIf { linkedFrequency == "MONTHLY" }?.toString() ?: "1") }
     var everyDays by remember { mutableStateOf(linkedInterval?.takeIf { linkedFrequency == "DAILY" }?.toString() ?: "30") }
     var periodic by remember { mutableStateOf(editingInvestment?.let { it.periodic == 1L } ?: false) } // solo INVESTMENT
+    // Plazo fijo con cuota fija (solo INVESTMENT): plazo en meses y tasa efectiva anual en %.
+    var fixedTerm by remember { mutableStateOf(editingInvestment?.termMonths != null) }
+    var termText by remember { mutableStateOf(editingInvestment?.termMonths?.toString() ?: "") }
+    var rateText by remember { mutableStateOf(editingInvestment?.annualRate?.let(::percentFieldText) ?: "") }
 
     // En edición, existing.categoryId es la hoja guardada; espera a que categories cargue para
     // resolver su padre y precargar ambos pickers. El guard evita pisar una selección ya en curso.
@@ -168,7 +177,7 @@ fun TransactionFormScreen(
     val haptic = LocalHapticFeedback.current
 
     // Un error viejo no debe quedarse después de que el usuario corrige el campo.
-    LaunchedEffect(amountMinor, categoryId, subcategoryId, accountId, toAccountId, movementName, dayOfMonth, everyDays, recurMonthly) {
+    LaunchedEffect(amountMinor, categoryId, subcategoryId, accountId, toAccountId, movementName, dayOfMonth, everyDays, recurMonthly, termText, rateText, fixedTerm) {
         error = null
     }
 
@@ -183,7 +192,8 @@ fun TransactionFormScreen(
         dateEpochDay != initialDate ||
         toAccountId != existing?.transferAccountId ||
         (subcategoryId != null && subcategoryId != existing?.categoryId) ||
-        cuotasText.isNotEmpty()
+        cuotasText.isNotEmpty() ||
+        termText != (editingInvestment?.termMonths?.toString() ?: "")
     var confirmDiscard by remember { mutableStateOf(false) }
     val requestDismiss = { if (dirty) confirmDiscard = true else onDismiss() }
     if (confirmDiscard) DiscardChangesDialog(onDiscard = onDismiss, onKeepEditing = { confirmDiscard = false })
@@ -202,9 +212,9 @@ fun TransactionFormScreen(
             SheetHeader(
                 title = when {
                     editingSubscription != null -> "Editar suscripción"
-                    editingInvestment != null -> "Editar aporte a fondo"
+                    editingInvestment != null -> "Editar fondo"
                     existing == null && kind == "SUBSCRIPTION" -> "Nueva suscripción"
-                    existing == null && kind == "INVESTMENT" -> "Nuevo aporte a fondo"
+                    existing == null && kind == "INVESTMENT" -> "Nuevo fondo"
                     existing == null -> "Nuevo movimiento"
                     else -> "Editar movimiento"
                 },
@@ -265,7 +275,7 @@ fun TransactionFormScreen(
                 amountMinor = amountMinor,
                 onAmountChange = { amountMinor = it },
                 currencyCode = selectedAccount?.currency ?: "",
-                label = "Monto",
+                label = if (effectiveKind == "INVESTMENT" && fixedTerm) "Cuota mensual" else "Monto",
                 modifier = Modifier.fillMaxWidth(),
             )
             if (error == AMOUNT_ERROR) FieldError(AMOUNT_ERROR)
@@ -421,13 +431,33 @@ fun TransactionFormScreen(
 
             if (effectiveKind == "INVESTMENT") {
                 SwitchRow(
-                    title = "Aporte periódico",
-                    subtitle = "Sage registra el aporte solo cada vez que toque.",
-                    checked = periodic,
-                    onCheckedChange = { periodic = it },
+                    title = "Plazo fijo con cuota fija",
+                    subtitle = "Como un ahorro programado: una cuota al mes durante el plazo, con una tasa pactada.",
+                    checked = fixedTerm,
+                    onCheckedChange = { fixedTerm = it },
                 )
+                if (fixedTerm) {
+                    FixedTermFields(
+                        termText = termText,
+                        onTermChange = { termText = it },
+                        rateText = rateText,
+                        onRateChange = { rateText = it },
+                        startEpochDay = editingInvestment?.startDate ?: dateEpochDay,
+                        installmentMinor = amountMinor,
+                        currency = selectedAccount?.currency ?: "",
+                        showErrors = error == TERM_ERROR,
+                    )
+                } else {
+                    SwitchRow(
+                        title = "Aporte periódico",
+                        subtitle = "Sage registra el aporte solo cada vez que toque.",
+                        checked = periodic,
+                        onCheckedChange = { periodic = it },
+                    )
+                }
             }
-            if (effectiveKind == "SUBSCRIPTION" || (effectiveKind == "INVESTMENT" && periodic)) {
+            val investmentRecurs = effectiveKind == "INVESTMENT" && periodic && !fixedTerm
+            if (effectiveKind == "SUBSCRIPTION" || investmentRecurs) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FieldLabel("Se repite")
                     SegmentedControl(
@@ -464,9 +494,9 @@ fun TransactionFormScreen(
             SageButton(
                 text = when {
                     editingSubscription != null -> "Guardar suscripción"
-                    editingInvestment != null -> "Guardar aporte"
+                    editingInvestment != null -> "Guardar fondo"
                     effectiveKind == "SUBSCRIPTION" -> "Guardar suscripción"
-                    effectiveKind == "INVESTMENT" -> "Guardar aporte"
+                    effectiveKind == "INVESTMENT" -> "Crear fondo"
                     effectiveKind == "INCOME" -> "Guardar ingreso"
                     effectiveKind == "TRANSFER" -> "Guardar transferencia"
                     else -> "Guardar gasto"
@@ -479,6 +509,9 @@ fun TransactionFormScreen(
                     } else {
                         everyDays.toLongOrNull()?.let { it >= 1 } == true
                     }
+                    // Plazo fijo: (meses, tasa) si es válido; null si el plazo está apagado.
+                    val term = fixedTermOrNull(fixedTerm, termText, rateText, amountMinor)
+                    val termInvalid = fixedTerm && term == null
                     if (editingSubscription != null) {
                         when {
                             movementName.isBlank() -> error = NAME_ERROR
@@ -503,7 +536,9 @@ fun TransactionFormScreen(
 
                             minor <= 0 -> error = AMOUNT_ERROR
 
-                            periodic && !recurValid -> error = RECURRENCE_ERROR
+                            termInvalid -> error = TERM_ERROR
+
+                            periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
 
                             else -> {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -521,7 +556,7 @@ fun TransactionFormScreen(
                                 } else {
                                     everyDays.toLong()
                                 }
-                                invVm.updateInvestment(editingInvestment.id, movementName.trim(), minor, account.id, periodic, frequency, interval)
+                                invVm.updateInvestment(editingInvestment.id, movementName.trim(), minor, account.id, periodic, frequency, interval, term?.first, term?.second)
                                 onDismiss()
                             }
                         }
@@ -566,7 +601,9 @@ fun TransactionFormScreen(
 
                             minor <= 0 -> error = AMOUNT_ERROR
 
-                            periodic && !recurValid -> error = RECURRENCE_ERROR
+                            termInvalid -> error = TERM_ERROR
+
+                            periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
 
                             else -> {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -584,7 +621,7 @@ fun TransactionFormScreen(
                                 } else {
                                     everyDays.toLong()
                                 }
-                                invVm.addInvestment(movementName.trim(), minor, account.id, periodic, frequency, interval, dateEpochDay)
+                                invVm.addInvestment(movementName.trim(), minor, account.id, periodic, frequency, interval, dateEpochDay, term?.first, term?.second)
                                 onDismiss()
                             }
                         }
@@ -635,14 +672,14 @@ fun TransactionFormScreen(
             } else if (editingInvestment != null) {
                 TextButton(
                     onClick = {
-                        confirmDelete = "esta inversión" to {
+                        confirmDelete = "este fondo" to {
                             invVm.deleteInvestment(editingInvestment.id)
                             onDismiss()
                         }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Eliminar aporte", style = LocalSageType.current.label) }
+                ) { Text("Eliminar fondo", style = LocalSageType.current.label) }
             } else if (existing != null) {
                 TextButton(
                     onClick = {
@@ -701,4 +738,70 @@ private const val NAME_ERROR = "Escribe un nombre."
 private const val CATEGORY_ERROR = "Elige una categoría."
 private const val SUBCATEGORY_ERROR = "Elige una subcategoría."
 private const val RECURRENCE_ERROR = "Recurrencia inválida."
-private val FIELD_ERRORS = setOf(AMOUNT_ERROR, NAME_ERROR, CATEGORY_ERROR, SUBCATEGORY_ERROR, RECURRENCE_ERROR)
+private const val TERM_ERROR = "Revisa el plazo y la tasa."
+private val FIELD_ERRORS = setOf(AMOUNT_ERROR, NAME_ERROR, CATEGORY_ERROR, SUBCATEGORY_ERROR, RECURRENCE_ERROR, TERM_ERROR)
+
+/** Plazo (meses) y tasa (fracción) del plazo fijo si son válidos; null si está apagado o hay errores. */
+internal fun fixedTermOrNull(enabled: Boolean, termText: String, rateText: String, installmentMinor: Long): Pair<Long, Double>? {
+    if (!enabled) return null
+    val months = termText.toIntOrNull() ?: return null
+    val rate = parsePercent(rateText) ?: return null
+    val plan = FundSchedule(0, months, installmentMinor.coerceAtLeast(1), rate)
+    return if (plan.validate().isEmpty()) months.toLong() to rate else null
+}
+
+/** Plazo y tasa del plazo fijo, con el vencimiento y lo que recibirías si las cuentas cuadran. */
+@Composable
+private fun FixedTermFields(
+    termText: String,
+    onTermChange: (String) -> Unit,
+    rateText: String,
+    onRateChange: (String) -> Unit,
+    startEpochDay: Long,
+    installmentMinor: Long,
+    currency: String,
+    showErrors: Boolean,
+) {
+    val months = termText.toIntOrNull()
+    val rate = parsePercent(rateText)
+    val plan = if (months != null && rate != null) FundSchedule(startEpochDay, months, installmentMinor, rate) else null
+    // Sin cuota, el error ya sale bajo el monto.
+    val problems = if (installmentMinor <= 0) emptyList() else plan?.validate().orEmpty()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SageTextField(
+                value = termText,
+                onValueChange = { onTermChange(it.filter(Char::isDigit).take(3)) },
+                label = "Plazo",
+                suffix = "meses",
+                placeholder = "12",
+                modifier = Modifier.weight(1f),
+                error = "Escribe el plazo".takeIf { showErrors && months == null },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            SageTextField(
+                value = rateText,
+                onValueChange = { text -> onRateChange(text.filter { it.isDigit() || it == ',' || it == '.' || it == '-' }.take(MAX_RATE_CHARS)) },
+                label = "Tasa E.A.",
+                suffix = "%",
+                placeholder = "9,5",
+                modifier = Modifier.weight(1f),
+                error = "Escribe la tasa".takeIf { showErrors && rate == null },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        }
+        problems.firstOrNull()?.let { FieldError(it) }
+        if (plan != null && problems.isEmpty() && installmentMinor > 0) {
+            val money = LocalMoneyFormat.current
+            val dateLocale = LocalDateLocale.current
+            Text(
+                "Vence el ${formatFechaCorta(plan.maturityEpochDay, dateLocale)}. Con $months cuotas de " +
+                    "${money.format(installmentMinor, currency)} recibirías ≈ ${money.format(plan.projectedAtMaturityMinor() ?: 0, currency)}.",
+                style = LocalSageType.current.caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+private const val MAX_RATE_CHARS = 6

@@ -69,6 +69,9 @@ class InvestmentRepository(private val db: FinanzenDb) {
         intervalCount: Long?,
     ) = db.investmentQueries.update(name, amountMinor, currency, accountId, if (periodic) 1L else 0L, frequency, intervalCount, id)
 
+    /** Plazo fijo (meses y tasa efectiva anual); ambos null lo quitan. */
+    fun setFixedTerm(id: Long, termMonths: Long?, annualRate: Double?) = db.investmentQueries.setFixedTerm(termMonths, annualRate, id)
+
     fun close(id: Long, withdrawnAmountMinor: Long, closedDate: Long, yieldMinor: Long) = db.investmentQueries.close(withdrawnAmountMinor, closedDate, yieldMinor, id)
 
     fun reopen(id: Long, nextContributionDate: Long?) = db.investmentQueries.reopen(nextContributionDate, id)

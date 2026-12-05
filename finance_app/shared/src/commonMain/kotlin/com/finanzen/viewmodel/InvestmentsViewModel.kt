@@ -12,6 +12,7 @@ import com.finanzen.db.Investment
 import com.finanzen.db.TransactionRow
 import com.finanzen.domain.FundLedger
 import com.finanzen.domain.FundMovement
+import com.finanzen.domain.FundSchedule
 import com.finanzen.domain.FundTotals
 import com.finanzen.domain.MovementKind
 import com.finanzen.domain.RecurrenceSchedule
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -60,6 +62,8 @@ class InvestmentsViewModel(
     /**
      * Crea la inversión y registra el aporte de **hoy** como gasto en Movimientos. Si es periódica,
      * programa el siguiente aporte (reutiliza el catch-up de abajo en vez de duplicar el "aporta hoy").
+     * Con [termMonths] y [annualRate] es un plazo fijo con cuota fija ([FundSchedule]): siempre
+     * mensual, el mismo día de mes de [startEpochDay], y los aportes se detienen al vencer.
      */
     fun addInvestment(
         name: String,
@@ -69,7 +73,13 @@ class InvestmentsViewModel(
         frequency: String?,
         intervalCount: Long?,
         startEpochDay: Long,
+        termMonths: Long? = null,
+        annualRate: Double? = null,
     ) {
+        val fixedTerm = termMonths != null && annualRate != null
+        val isPeriodic = periodic || fixedTerm
+        val freq = if (fixedTerm) "MONTHLY" else frequency
+        val interval = if (fixedTerm) dayOfMonth(startEpochDay) else intervalCount
         val account = accountRepo.all().firstOrNull { it.id == accountId } ?: return
         val categoryId = categoryRepo.systemLeaf("EXPENSE", "Inversiones", "Inversión")
         val id = investRepo.add(
@@ -78,17 +88,19 @@ class InvestmentsViewModel(
             currency = account.currency,
             accountId = account.id,
             categoryId = categoryId,
-            periodic = periodic,
-            frequency = if (periodic) frequency else null,
-            intervalCount = if (periodic) intervalCount else null,
-            nextContributionDate = if (periodic && frequency != null && intervalCount != null) {
-                RecurrenceSchedule.firstOccurrenceOnOrAfter(startEpochDay, frequency, intervalCount)
+            periodic = isPeriodic,
+            frequency = if (isPeriodic) freq else null,
+            intervalCount = if (isPeriodic) interval else null,
+            nextContributionDate = if (isPeriodic && freq != null && interval != null) {
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(startEpochDay, freq, interval)
             } else {
                 null
             },
             startDate = startEpochDay,
         )
-        if (periodic) {
+        // Antes del catch-up de abajo, para que no registre cuotas posteriores al vencimiento.
+        if (fixedTerm) investRepo.setFixedTerm(id, termMonths, annualRate)
+        if (isPeriodic) {
             postDueContributions()
         } else {
             txRepo.add(
@@ -120,7 +132,9 @@ class InvestmentsViewModel(
             if (frequency == null || interval == null || next == null) return@forEach
             val account = accountRepo.all().firstOrNull { it.id == inv.accountId } ?: return@forEach
             val due = RecurrenceSchedule.occurrencesDueUpTo(next, today, frequency, interval)
-            due.dates.forEach { contributionDay ->
+            // Plazo fijo: las fechas desde el vencimiento ya no son cuotas del plan.
+            val plan = scheduleOf(inv)
+            due.dates.filter { plan == null || plan.includes(it) }.forEach { contributionDay ->
                 txRepo.add(
                     accountId = account.id,
                     categoryId = inv.categoryId,
@@ -216,22 +230,38 @@ class InvestmentsViewModel(
     /** Cambia nombre/monto/cuenta/periodicidad/recurrencia hacia adelante — no reescribe aportes ya
      * posteados. Si se activa periodicidad sobre una inversión que no tenía próxima fecha de aporte
      * (puntual → periódica), hay que sembrarla o `postDueContributions` la ignora para siempre. */
-    fun updateInvestment(id: Long, name: String, amountMinor: Long, accountId: Long, periodic: Boolean, frequency: String?, intervalCount: Long?) {
+    fun updateInvestment(
+        id: Long,
+        name: String,
+        amountMinor: Long,
+        accountId: Long,
+        periodic: Boolean,
+        frequency: String?,
+        intervalCount: Long?,
+        termMonths: Long? = null,
+        annualRate: Double? = null,
+    ) {
         val account = accountRepo.all().firstOrNull { it.id == accountId } ?: return
         val current = investRepo.byId(id) ?: return
+        // Plazo fijo: mensual el mismo día de mes del inicio, como al crearlo.
+        val fixedTerm = termMonths != null && annualRate != null
+        val isPeriodic = periodic || fixedTerm
+        val freq = if (fixedTerm) "MONTHLY" else frequency
+        val interval = if (fixedTerm) dayOfMonth(current.startDate) else intervalCount
         investRepo.update(
             id = id,
             name = name,
             amountMinor = amountMinor,
             currency = account.currency,
             accountId = account.id,
-            periodic = periodic,
-            frequency = if (periodic) frequency else null,
-            intervalCount = if (periodic) intervalCount else null,
+            periodic = isPeriodic,
+            frequency = if (isPeriodic) freq else null,
+            intervalCount = if (isPeriodic) interval else null,
         )
-        if (periodic && current.nextContributionDate == null) {
-            val next = if (frequency != null && intervalCount != null) {
-                RecurrenceSchedule.firstOccurrenceOnOrAfter(todayEpochDay(), frequency, intervalCount)
+        investRepo.setFixedTerm(id, termMonths.takeIf { fixedTerm }, annualRate.takeIf { fixedTerm })
+        if (isPeriodic && current.nextContributionDate == null) {
+            val next = if (freq != null && interval != null) {
+                RecurrenceSchedule.firstOccurrenceOnOrAfter(todayEpochDay(), freq, interval)
             } else {
                 todayEpochDay()
             }
@@ -260,6 +290,11 @@ class InvestmentsViewModel(
         /** Agrupación pura y testeable (mismo criterio que AccountsViewModel.groupByAccount). */
         fun groupByInvestment(txs: List<TransactionRow>): Map<Long, List<TransactionRow>> = txs.filter { it.investmentId != null }
             .groupBy { it.investmentId!! }
+
+        /** Plan de plazo fijo de un fondo, o null si no tiene plazo. */
+        fun scheduleOf(inv: Investment): FundSchedule? = FundSchedule.of(inv.startDate, inv.termMonths, inv.amountMinor, inv.annualRate)
+
+        private fun dayOfMonth(epochDay: Long): Long = LocalDate.fromEpochDays(epochDay.toInt()).day.toLong()
 
         /** Movimientos de una inversión → totales; el cálculo vive en [FundLedger]. */
         fun fundTotals(txs: List<TransactionRow>): FundTotals = FundLedger.totals(txs.map { FundMovement(it.date, it.id, it.amountMinor, MovementKind.fromDb(it.kind)) })

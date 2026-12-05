@@ -118,6 +118,9 @@ data class BackupSnapshot(
     val withdrawnAmountMinor: Long?,
     val closedDate: Long?,
     val yieldMinor: Long?,
+    // Plazo fijo (migración 2.sqm): las copias anteriores no los traen y se restauran sin plazo.
+    val termMonths: Long? = null,
+    val annualRate: Double? = null,
 )
 
 @Serializable data class BudgetDto(val id: Long, val categoryId: Long, val periodMonth: Long, val limitMinor: Long)

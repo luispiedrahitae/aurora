@@ -39,6 +39,25 @@ class DesktopDatabaseMigrationTest {
     }
 
     @Test
+    fun bdV2ConservaSusFondosYGanaPlazoYTasa() {
+        val dbFile = File(dir, "v2.db")
+        File("src/commonMain/sqldelight/databases/2.db").copyTo(dbFile)
+        JdbcSqliteDriver("jdbc:sqlite:${dbFile.absolutePath}").use { driver ->
+            driver.execute(null, "PRAGMA user_version = 2", 0)
+            driver.execute(
+                null,
+                "INSERT INTO Investment(name, amountMinor, currency, categoryId, startDate) VALUES ('Fondo viejo', 1000, 'USD', 1, 20000)",
+                0,
+            )
+        }
+
+        openDesktopDatabase(dbFile).use { driver ->
+            assertEquals(FinanzenDb.Schema.version, driver.long("PRAGMA user_version"))
+            assertEquals(1L, driver.long("SELECT count(*) FROM Investment WHERE name = 'Fondo viejo' AND termMonths IS NULL AND annualRate IS NULL"))
+        }
+    }
+
+    @Test
     fun instalacionNuevaQuedaEnLaVersionActual() {
         val dbFile = File(dir, "nueva.db")
         openDesktopDatabase(dbFile).use { driver ->

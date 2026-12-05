@@ -55,6 +55,7 @@ import com.finanzen.db.Account
 import com.finanzen.db.Investment
 import com.finanzen.db.TransactionRow
 import com.finanzen.domain.FundLedger
+import com.finanzen.domain.FundSchedule
 import com.finanzen.domain.FundTotals
 import com.finanzen.ui.components.AddFab
 import com.finanzen.ui.components.ArchivedSwipeRow
@@ -71,6 +72,7 @@ import com.finanzen.ui.components.MoneyField
 import com.finanzen.ui.components.MoneyText
 import com.finanzen.ui.components.Overline
 import com.finanzen.ui.components.PickerField
+import com.finanzen.ui.components.ProgressBar
 import com.finanzen.ui.components.SageButton
 import com.finanzen.ui.components.ScreenList
 import com.finanzen.ui.components.SectionHeader
@@ -79,6 +81,8 @@ import com.finanzen.ui.components.SheetHeader
 import com.finanzen.ui.components.SubScreenHeader
 import com.finanzen.ui.components.SwipeToArchive
 import com.finanzen.ui.format.formatDiaMes
+import com.finanzen.ui.format.formatFechaCorta
+import com.finanzen.ui.format.formatPercent
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalDateLocale
 import com.finanzen.ui.theme.LocalFinanceColors
@@ -88,7 +92,10 @@ import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.FundSimulationsViewModel
 import com.finanzen.viewmodel.InvestmentsViewModel
 import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.time.Clock
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +116,7 @@ fun InvestmentsScreen(
     var pendingHardDelete by remember { mutableStateOf<Investment?>(null) }
     var archivedExpanded by remember { mutableStateOf(false) }
     var editingId by remember { mutableStateOf<Long?>(null) }
+    var creating by remember { mutableStateOf(false) }
     // Cerrar una inversión mueve el fondo a "Cerradas" y fija su rendimiento: se confirma antes.
     var pendingClose by remember { mutableStateOf<Pair<Investment, Long>?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -213,6 +221,9 @@ fun InvestmentsScreen(
     editingId?.let { id ->
         TransactionFormScreen(transactionId = null, investmentId = id, onDismiss = { editingId = null })
     }
+    if (creating) {
+        TransactionFormScreen(transactionId = null, initialKind = "INVESTMENT", onDismiss = { creating = false })
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -242,7 +253,10 @@ fun InvestmentsScreen(
                 }
                 item(key = "open_header") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SectionHeader("Abiertos")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            SectionHeader("Abiertos", Modifier.weight(1f))
+                            CardAction("Nuevo fondo", trailing = LucideIcons.Plus, onClick = { creating = true })
+                        }
                         if (open.isNotEmpty()) {
                             Text(
                                 "Toca un fondo para ver sus aportes; mantén pulsado para editarlo. Usa + para aportar, retirar o cerrar.",
@@ -257,7 +271,7 @@ fun InvestmentsScreen(
                         EmptyState(
                             icon = LucideIcons.TrendingUp,
                             title = "Sin fondos abiertos",
-                            subtitle = "Créalo desde Nuevo movimiento › Aporte a fondo; los aportes se registran en Movimientos.",
+                            subtitle = "Toca Nuevo fondo para crear el primero; sus aportes se registran en Movimientos.",
                         )
                     }
                 } else {
@@ -486,7 +500,9 @@ private fun InvestmentItem(
     val finance = LocalFinanceColors.current
     val totals = InvestmentsViewModel.fundTotals(movements)
     var showHistory by remember { mutableStateOf(false) }
-    val next = investment.nextContributionDate?.takeIf { investment.periodic == 1L }
+    val plan = InvestmentsViewModel.scheduleOf(investment)
+    // Un plazo fijo vencido ya no tiene próxima cuota.
+    val next = investment.nextContributionDate?.takeIf { investment.periodic == 1L && (plan == null || plan.includes(it)) }
     val subtitle = accountName + (next?.let { " · próximo ${formatDiaMes(it, dateLocale)}" } ?: "")
     // Rendimiento solo con el fondo cerrado: abierto y sin retiros daría un −100% engañoso.
     val closed = investment.closedDate != null
@@ -538,6 +554,10 @@ private fun InvestmentItem(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                if (plan != null && !closed) {
+                    Spacer(Modifier.height(spacing.md))
+                    FixedTermProgress(plan, totals.contributedMinor, investment.currency)
                 }
             }
             ExpandableSection(showHistory) {
@@ -594,6 +614,44 @@ private fun InvestmentItem(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Avance de un plazo fijo: cuotas, vencimiento, aportado frente a lo esperado y lo que recibirías. */
+@Composable
+private fun FixedTermProgress(plan: FundSchedule, contributedMinor: Long, currency: String) {
+    val money = LocalMoneyFormat.current
+    val dateLocale = LocalDateLocale.current
+    val finance = LocalFinanceColors.current
+    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays() }
+    val due = plan.installmentsDue(today)
+    val expected = plan.expectedContributedMinor(today)
+    val behind = contributedMinor < expected
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ProgressBar(fraction = due.toFloat() / plan.termMonths, modifier = Modifier.fillMaxWidth())
+        val maturity = formatFechaCorta(plan.maturityEpochDay, dateLocale)
+        Text(
+            if (plan.isMatured(today)) {
+                "Venció el $maturity: ciérralo con el monto que te pagaron."
+            } else {
+                "Cuota $due de ${plan.termMonths} · vence el $maturity"
+            },
+            style = LocalSageType.current.caption,
+            color = muted,
+        )
+        Text(
+            "Aportado ${money.format(contributedMinor, currency)} de ${money.format(expected, currency)} esperado",
+            style = LocalSageType.current.caption,
+            color = if (behind) finance.expense else muted,
+        )
+        plan.projectedAtMaturityMinor()?.let {
+            Text(
+                "Al vencer recibirías ≈ ${money.format(it, currency)} (${formatPercent(plan.annualRate)} E.A.)",
+                style = LocalSageType.current.caption,
+                color = muted,
+            )
         }
     }
 }
