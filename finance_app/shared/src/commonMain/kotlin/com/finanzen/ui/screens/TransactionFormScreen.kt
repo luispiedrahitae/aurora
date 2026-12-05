@@ -1,5 +1,6 @@
 package com.finanzen.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -77,11 +78,18 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
 /**
- * Contenido extra bajo el título del formulario (p. ej. las pestañas de Fondos). Recibe `guardLeave(action)`,
- * que corre `action` directo si el formulario está limpio o tras confirmar "¿Descartar cambios?" si no.
+ * Permite que otra pantalla comparta la hoja del formulario (p. ej. las pestañas de Fondos):
+ * [header] va bajo el título; si [body] no es null, reemplaza al formulario y [title] al título.
+ * El estado del formulario sigue vivo mientras tanto, así que volver a él no pierde lo escrito.
  * Va por CompositionLocal y no como parámetro para no cambiar la firma de [TransactionFormScreen].
  */
-internal val LocalFormHeaderContent = staticCompositionLocalOf<(@Composable (guardLeave: (() -> Unit) -> Unit) -> Unit)?> { null }
+internal class FormSheetHost(
+    val header: @Composable () -> Unit,
+    val title: String? = null,
+    val body: (@Composable () -> Unit)? = null,
+)
+
+internal val LocalFormSheetHost = staticCompositionLocalOf<FormSheetHost?> { null }
 
 /** Alta/edición de movimiento, en un [ModalBottomSheet] (no una pantalla completa) — mismo patrón
  * que `AccountFormDialog` en `AccountsTabScreen.kt`. El estado de qué mostrar (nuevo/edición) vive
@@ -204,14 +212,7 @@ fun TransactionFormScreen(
     var confirmDiscard by remember { mutableStateOf(false) }
     val requestDismiss = { if (dirty) confirmDiscard = true else onDismiss() }
     if (confirmDiscard) DiscardChangesDialog(onDiscard = onDismiss, onKeepEditing = { confirmDiscard = false })
-    var pendingLeave by remember { mutableStateOf<(() -> Unit)?>(null) }
-    pendingLeave?.let { leave ->
-        DiscardChangesDialog(onDiscard = {
-            pendingLeave = null
-            leave()
-        }, onKeepEditing = { pendingLeave = null })
-    }
-    val guardLeave: (() -> Unit) -> Unit = { action -> if (dirty) pendingLeave = action else action() }
+    val host = LocalFormSheetHost.current
     val sheetState = rememberGuardedSheetState(dirty) { confirmDiscard = true }
     ModalBottomSheet(
         onDismissRequest = requestDismiss,
@@ -221,11 +222,13 @@ fun TransactionFormScreen(
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            // Con pestañas (host), la altura de la hoja se anima al cambiar de una a otra en vez de saltar.
+            modifier = Modifier.fillMaxWidth().then(if (host != null) Modifier.animateContentSize() else Modifier)
+                .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SheetHeader(
-                title = when {
+                title = host?.title ?: when {
                     editingSubscription != null -> "Editar suscripción"
                     editingInvestment != null -> "Editar fondo"
                     existing == null && kind == "SUBSCRIPTION" -> "Nueva suscripción"
@@ -235,464 +238,468 @@ fun TransactionFormScreen(
                 },
                 onDismiss = requestDismiss,
             )
-            LocalFormHeaderContent.current?.invoke(guardLeave)
+            host?.header?.invoke()
+            val hostBody = host?.body
+            if (hostBody != null) {
+                hostBody()
+            } else {
+                // Editar un movimiento vinculado a una suscripción/inversión reemplaza el selector de tipo
+                // por sus propios campos (más abajo) — no tiene sentido "cambiar el tipo" de algo que ya
+                // está fijado por el vínculo. Suscripciones y fondos se crean desde sus propias pantallas,
+                // cada una con su botón, así que ese formulario tampoco muestra el selector.
+                if (!isLinkedEdit && !isRecurringType) {
+                    SegmentedControl(
+                        options = listOf("EXPENSE", "INCOME", "TRANSFER"),
+                        selected = kind,
+                        onSelect = { k ->
+                            kind = k
+                            categoryId = null
+                            subcategoryId = null
+                            showAddSubcategory = false
+                            newSubcategoryName = ""
+                        },
+                        label = { kindLabel(it) },
+                    )
+                }
 
-            // Editar un movimiento vinculado a una suscripción/inversión reemplaza el selector de tipo
-            // por sus propios campos (más abajo) — no tiene sentido "cambiar el tipo" de algo que ya
-            // está fijado por el vínculo. Suscripciones y fondos se crean desde sus propias pantallas,
-            // cada una con su botón, así que ese formulario tampoco muestra el selector.
-            if (!isLinkedEdit && !isRecurringType) {
-                SegmentedControl(
-                    options = listOf("EXPENSE", "INCOME", "TRANSFER"),
-                    selected = kind,
-                    onSelect = { k ->
-                        kind = k
-                        categoryId = null
-                        subcategoryId = null
-                        showAddSubcategory = false
-                        newSubcategoryName = ""
-                    },
-                    label = { kindLabel(it) },
+                if (isRecurringType) {
+                    SageTextField(
+                        value = movementName,
+                        onValueChange = { movementName = it },
+                        label = if (effectiveKind == "SUBSCRIPTION") "Nombre de la suscripción" else "Nombre del fondo",
+                        placeholder = if (effectiveKind == "SUBSCRIPTION") "Ej.: Netflix" else "Ej.: Fondo de emergencia",
+                        error = NAME_ERROR.takeIf { error == NAME_ERROR },
+                    )
+                }
+
+                MoneyField(
+                    amountMinor = amountMinor,
+                    onAmountChange = { amountMinor = it },
+                    currencyCode = selectedAccount?.currency ?: "",
+                    label = if (effectiveKind == "INVESTMENT" && fixedTerm) "Cuota mensual" else "Monto",
+                    modifier = Modifier.fillMaxWidth(),
                 )
-            }
+                if (error == AMOUNT_ERROR) FieldError(AMOUNT_ERROR)
 
-            if (isRecurringType) {
-                SageTextField(
-                    value = movementName,
-                    onValueChange = { movementName = it },
-                    label = if (effectiveKind == "SUBSCRIPTION") "Nombre de la suscripción" else "Nombre del fondo",
-                    placeholder = if (effectiveKind == "SUBSCRIPTION") "Ej.: Netflix" else "Ej.: Fondo de emergencia",
-                    error = NAME_ERROR.takeIf { error == NAME_ERROR },
-                )
-            }
-
-            MoneyField(
-                amountMinor = amountMinor,
-                onAmountChange = { amountMinor = it },
-                currencyCode = selectedAccount?.currency ?: "",
-                label = if (effectiveKind == "INVESTMENT" && fixedTerm) "Cuota mensual" else "Monto",
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (error == AMOUNT_ERROR) FieldError(AMOUNT_ERROR)
-
-            PickerField(
-                label = if (isTransfer) "Cuenta origen" else "Cuenta",
-                options = accounts,
-                selected = selectedAccount,
-                optionLabel = { "${it.name} (${it.currency})" },
-                trailingLabel = { accountTypeLabel(it.type) },
-                onSelect = { accountId = it.id },
-                placeholder = "Selecciona cuenta",
-                emptyHint = "Crea una cuenta primero (pestaña Cuentas).",
-            )
-
-            if (isTransfer) {
                 PickerField(
-                    label = "Cuenta destino",
-                    options = destOptions,
-                    selected = selectedDest,
+                    label = if (isTransfer) "Cuenta origen" else "Cuenta",
+                    options = accounts,
+                    selected = selectedAccount,
                     optionLabel = { "${it.name} (${it.currency})" },
                     trailingLabel = { accountTypeLabel(it.type) },
-                    onSelect = { toAccountId = it.id },
-                    placeholder = "Selecciona destino",
-                    emptyHint = "Necesitas al menos dos cuentas para transferir.",
+                    onSelect = { accountId = it.id },
+                    placeholder = "Selecciona cuenta",
+                    emptyHint = "Crea una cuenta primero (pestaña Cuentas).",
                 )
-            } else if (!isRecurringType) {
-                PickerField(
-                    label = "Categoría",
-                    options = categoryOptions,
-                    selected = selectedCategory,
-                    optionLabel = { it.name },
-                    onSelect = {
-                        categoryId = it.id
-                        subcategoryId = null
-                    },
-                    placeholder = "Selecciona categoría",
-                    emptyHint = "No hay categorías de ${if (kind == "EXPENSE") "gasto" else "ingreso"}.",
-                    leadingContent = { cat -> CategoryAvatar(cat.name) },
-                )
-                if (error == CATEGORY_ERROR) FieldError(CATEGORY_ERROR)
-            }
 
-            if (!isTransfer && !isRecurringType) {
-                val subcategoryNameTaken = newSubcategoryName.isNotBlank() &&
-                    newSubcategoryName.trim().lowercase() in subcategoryOptions.map { it.name.trim().lowercase() }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        // Bottom, no CenterVertically: PickerField con plainLabel dibuja su propia
-                        // etiqueta arriba del campo, así que el bloque completo es más alto que el
-                        // "+" — centrar contra esa altura entera dejaba el botón desalineado con la
-                        // caja del campo. Alineando al fondo, el "+" queda a la altura de la caja.
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        PickerField(
-                            label = "Subcategoría",
-                            options = subcategoryOptions,
-                            selected = selectedSubcategory,
-                            optionLabel = { it.name },
-                            onSelect = { subcategoryId = it.id },
-                            placeholder = "Selecciona subcategoría",
-                            emptyHint = selectedCategory?.let { "Aún no hay subcategorías en ${it.name}." }
-                                ?: "Primero selecciona una categoría.",
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (!showAddSubcategory) {
-                            OutlinedIconButton(
-                                onClick = { showAddSubcategory = true },
-                                enabled = selectedCategory != null,
-                                shape = MaterialTheme.shapes.small,
-                                colors = IconButtonDefaults.outlinedIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surface,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                ),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                modifier = Modifier.size(56.dp),
-                            ) {
-                                Icon(LucideIcons.Plus, contentDescription = "Nueva subcategoría")
-                            }
-                        }
-                    }
-                    // Revelación inline (no un diálogo aparte) — mismo patrón que Sage.dc.html:
-                    // el "+" se reemplaza por un campo "Nombre" + botón "Añadir" dentro del formulario.
-                    if (showAddSubcategory) {
+                if (isTransfer) {
+                    PickerField(
+                        label = "Cuenta destino",
+                        options = destOptions,
+                        selected = selectedDest,
+                        optionLabel = { "${it.name} (${it.currency})" },
+                        trailingLabel = { accountTypeLabel(it.type) },
+                        onSelect = { toAccountId = it.id },
+                        placeholder = "Selecciona destino",
+                        emptyHint = "Necesitas al menos dos cuentas para transferir.",
+                    )
+                } else if (!isRecurringType) {
+                    PickerField(
+                        label = "Categoría",
+                        options = categoryOptions,
+                        selected = selectedCategory,
+                        optionLabel = { it.name },
+                        onSelect = {
+                            categoryId = it.id
+                            subcategoryId = null
+                        },
+                        placeholder = "Selecciona categoría",
+                        emptyHint = "No hay categorías de ${if (kind == "EXPENSE") "gasto" else "ingreso"}.",
+                        leadingContent = { cat -> CategoryAvatar(cat.name) },
+                    )
+                    if (error == CATEGORY_ERROR) FieldError(CATEGORY_ERROR)
+                }
+
+                if (!isTransfer && !isRecurringType) {
+                    val subcategoryNameTaken = newSubcategoryName.isNotBlank() &&
+                        newSubcategoryName.trim().lowercase() in subcategoryOptions.map { it.name.trim().lowercase() }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
+                            // Bottom, no CenterVertically: PickerField con plainLabel dibuja su propia
+                            // etiqueta arriba del campo, así que el bloque completo es más alto que el
+                            // "+" — centrar contra esa altura entera dejaba el botón desalineado con la
+                            // caja del campo. Alineando al fondo, el "+" queda a la altura de la caja.
                             verticalAlignment = Alignment.Bottom,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            SageTextField(
-                                value = newSubcategoryName,
-                                onValueChange = { newSubcategoryName = it },
-                                label = "Nueva subcategoría",
-                                placeholder = "Nombre",
+                            PickerField(
+                                label = "Subcategoría",
+                                options = subcategoryOptions,
+                                selected = selectedSubcategory,
+                                optionLabel = { it.name },
+                                onSelect = { subcategoryId = it.id },
+                                placeholder = "Selecciona subcategoría",
+                                emptyHint = selectedCategory?.let { "Aún no hay subcategorías en ${it.name}." }
+                                    ?: "Primero selecciona una categoría.",
                                 modifier = Modifier.weight(1f),
                             )
-                            SageButton(
-                                "Añadir",
-                                onClick = {
-                                    selectedCategory?.id?.let { catId ->
-                                        subcategoryId = vm.addSubcategory(newSubcategoryName, kind, catId)
-                                        showAddSubcategory = false
-                                        newSubcategoryName = ""
-                                    }
+                            if (!showAddSubcategory) {
+                                OutlinedIconButton(
+                                    onClick = { showAddSubcategory = true },
+                                    enabled = selectedCategory != null,
+                                    shape = MaterialTheme.shapes.small,
+                                    colors = IconButtonDefaults.outlinedIconButtonColors(
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    modifier = Modifier.size(56.dp),
+                                ) {
+                                    Icon(LucideIcons.Plus, contentDescription = "Nueva subcategoría")
+                                }
+                            }
+                        }
+                        // Revelación inline (no un diálogo aparte) — mismo patrón que Sage.dc.html:
+                        // el "+" se reemplaza por un campo "Nombre" + botón "Añadir" dentro del formulario.
+                        if (showAddSubcategory) {
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                SageTextField(
+                                    value = newSubcategoryName,
+                                    onValueChange = { newSubcategoryName = it },
+                                    label = "Nueva subcategoría",
+                                    placeholder = "Nombre",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                SageButton(
+                                    "Añadir",
+                                    onClick = {
+                                        selectedCategory?.id?.let { catId ->
+                                            subcategoryId = vm.addSubcategory(newSubcategoryName, kind, catId)
+                                            showAddSubcategory = false
+                                            newSubcategoryName = ""
+                                        }
+                                    },
+                                    enabled = selectedCategory != null && newSubcategoryName.isNotBlank() && !subcategoryNameTaken,
+                                )
+                            }
+                            if (subcategoryNameTaken) FieldError("Ya existe una subcategoría con ese nombre")
+                        }
+                        if (error == SUBCATEGORY_ERROR) FieldError(SUBCATEGORY_ERROR)
+                    }
+                }
+
+                // Cuotas: solo para gastos con tarjeta de crédito. El interés se toma de la tarjeta,
+                // no se pide aquí — Card.interestRate ya lo tiene guardado.
+                if (!isTransfer && !isRecurringType && kind == "EXPENSE" && selectedAccount?.type == "CREDIT") {
+                    val installments = cuotasText.toLongOrNull()?.coerceIn(1, MAX_INSTALLMENTS) ?: 1
+                    LabeledNumberField(
+                        label = "Cuotas",
+                        value = cuotasText,
+                        // Solo dígitos: el teclado numérico no protege de un teclado físico o un pegado.
+                        onValueChange = { cuotasText = it.filter(Char::isDigit).take(3) },
+                        placeholder = "1",
+                        error = "Máximo $MAX_INSTALLMENTS cuotas; se usará $MAX_INSTALLMENTS.".takeIf { (cuotasText.toLongOrNull() ?: 0) > MAX_INSTALLMENTS },
+                    )
+                    if (installments > 1 && amountMinor > 0) {
+                        val rate = vm.cardFor(selectedAccount.id)?.interestRate ?: 0.0
+                        val monthly = InstallmentMath.monthlyPaymentMinor(amountMinor, installments, rate)
+                        Text(
+                            "Se registrará la cuota 1 (${LocalMoneyFormat.current.format(monthly, selectedAccount.currency)}) " +
+                                "este mes. Las próximas ${installments - 1} cuotas se agregan automáticamente cada mes " +
+                                "hasta completar el plan, con el interés de tu tarjeta.",
+                            style = LocalSageType.current.caption,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+
+                // No aplica a isLinkedEdit: no se toca nextChargeDate/nextContributionDate desde aquí, eso
+                // lo sigue gestionando solo el catch-up existente.
+                if (!isLinkedEdit) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FieldLabel("Fecha")
+                        DateField(
+                            epochDay = dateEpochDay,
+                            onEpochDayChange = { dateEpochDay = it },
+                            plain = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+
+                if (effectiveKind == "INVESTMENT") {
+                    SwitchRow(
+                        title = "Plazo fijo con cuota fija",
+                        subtitle = "Como un ahorro programado: una cuota al mes durante el plazo, con una tasa pactada.",
+                        checked = fixedTerm,
+                        onCheckedChange = { fixedTerm = it },
+                    )
+                    if (fixedTerm) {
+                        FixedTermFields(
+                            termText = termText,
+                            onTermChange = { termText = it },
+                            rateText = rateText,
+                            onRateChange = { rateText = it },
+                            startEpochDay = editingInvestment?.startDate ?: dateEpochDay,
+                            installmentMinor = amountMinor,
+                            currency = selectedAccount?.currency ?: "",
+                            showErrors = error == TERM_ERROR,
+                        )
+                    } else {
+                        SwitchRow(
+                            title = "Aporte periódico",
+                            subtitle = "Sage registra el aporte solo cada vez que toque.",
+                            checked = periodic,
+                            onCheckedChange = { periodic = it },
+                        )
+                    }
+                }
+                val investmentRecurs = effectiveKind == "INVESTMENT" && periodic && !fixedTerm
+                if (effectiveKind == "SUBSCRIPTION" || investmentRecurs) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldLabel("Se repite")
+                        SegmentedControl(
+                            options = listOf(true, false),
+                            selected = recurMonthly,
+                            onSelect = { recurMonthly = it },
+                            label = { if (it) "Un día del mes" else "Cada X días" },
+                        )
+                        if (recurMonthly) {
+                            LabeledNumberField(
+                                label = "Día del mes (1–31)",
+                                value = dayOfMonth,
+                                onValueChange = { dayOfMonth = it.filter(Char::isDigit).take(2) },
+                                error = "Debe ser un día entre 1 y 31".takeIf {
+                                    error == RECURRENCE_ERROR || (dayOfMonth.isNotEmpty() && dayOfMonth.toIntOrNull()?.let { it in 1..31 } != true)
                                 },
-                                enabled = selectedCategory != null && newSubcategoryName.isNotBlank() && !subcategoryNameTaken,
+                            )
+                        } else {
+                            LabeledNumberField(
+                                label = "Cada cuántos días",
+                                value = everyDays,
+                                onValueChange = { everyDays = it.filter(Char::isDigit).take(4) },
+                                error = "Debe ser al menos 1 día".takeIf {
+                                    error == RECURRENCE_ERROR || (everyDays.isNotEmpty() && everyDays.toLongOrNull()?.let { it >= 1 } != true)
+                                },
                             )
                         }
-                        if (subcategoryNameTaken) FieldError("Ya existe una subcategoría con ese nombre")
-                    }
-                    if (error == SUBCATEGORY_ERROR) FieldError(SUBCATEGORY_ERROR)
-                }
-            }
-
-            // Cuotas: solo para gastos con tarjeta de crédito. El interés se toma de la tarjeta,
-            // no se pide aquí — Card.interestRate ya lo tiene guardado.
-            if (!isTransfer && !isRecurringType && kind == "EXPENSE" && selectedAccount?.type == "CREDIT") {
-                val installments = cuotasText.toLongOrNull()?.coerceIn(1, MAX_INSTALLMENTS) ?: 1
-                LabeledNumberField(
-                    label = "Cuotas",
-                    value = cuotasText,
-                    // Solo dígitos: el teclado numérico no protege de un teclado físico o un pegado.
-                    onValueChange = { cuotasText = it.filter(Char::isDigit).take(3) },
-                    placeholder = "1",
-                    error = "Máximo $MAX_INSTALLMENTS cuotas; se usará $MAX_INSTALLMENTS.".takeIf { (cuotasText.toLongOrNull() ?: 0) > MAX_INSTALLMENTS },
-                )
-                if (installments > 1 && amountMinor > 0) {
-                    val rate = vm.cardFor(selectedAccount.id)?.interestRate ?: 0.0
-                    val monthly = InstallmentMath.monthlyPaymentMinor(amountMinor, installments, rate)
-                    Text(
-                        "Se registrará la cuota 1 (${LocalMoneyFormat.current.format(monthly, selectedAccount.currency)}) " +
-                            "este mes. Las próximas ${installments - 1} cuotas se agregan automáticamente cada mes " +
-                            "hasta completar el plan, con el interés de tu tarjeta.",
-                        style = LocalSageType.current.caption,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            // No aplica a isLinkedEdit: no se toca nextChargeDate/nextContributionDate desde aquí, eso
-            // lo sigue gestionando solo el catch-up existente.
-            if (!isLinkedEdit) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FieldLabel("Fecha")
-                    DateField(
-                        epochDay = dateEpochDay,
-                        onEpochDayChange = { dateEpochDay = it },
-                        plain = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            if (effectiveKind == "INVESTMENT") {
-                SwitchRow(
-                    title = "Plazo fijo con cuota fija",
-                    subtitle = "Como un ahorro programado: una cuota al mes durante el plazo, con una tasa pactada.",
-                    checked = fixedTerm,
-                    onCheckedChange = { fixedTerm = it },
-                )
-                if (fixedTerm) {
-                    FixedTermFields(
-                        termText = termText,
-                        onTermChange = { termText = it },
-                        rateText = rateText,
-                        onRateChange = { rateText = it },
-                        startEpochDay = editingInvestment?.startDate ?: dateEpochDay,
-                        installmentMinor = amountMinor,
-                        currency = selectedAccount?.currency ?: "",
-                        showErrors = error == TERM_ERROR,
-                    )
-                } else {
-                    SwitchRow(
-                        title = "Aporte periódico",
-                        subtitle = "Sage registra el aporte solo cada vez que toque.",
-                        checked = periodic,
-                        onCheckedChange = { periodic = it },
-                    )
-                }
-            }
-            val investmentRecurs = effectiveKind == "INVESTMENT" && periodic && !fixedTerm
-            if (effectiveKind == "SUBSCRIPTION" || investmentRecurs) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FieldLabel("Se repite")
-                    SegmentedControl(
-                        options = listOf(true, false),
-                        selected = recurMonthly,
-                        onSelect = { recurMonthly = it },
-                        label = { if (it) "Un día del mes" else "Cada X días" },
-                    )
-                    if (recurMonthly) {
-                        LabeledNumberField(
-                            label = "Día del mes (1–31)",
-                            value = dayOfMonth,
-                            onValueChange = { dayOfMonth = it.filter(Char::isDigit).take(2) },
-                            error = "Debe ser un día entre 1 y 31".takeIf {
-                                error == RECURRENCE_ERROR || (dayOfMonth.isNotEmpty() && dayOfMonth.toIntOrNull()?.let { it in 1..31 } != true)
-                            },
-                        )
-                    } else {
-                        LabeledNumberField(
-                            label = "Cada cuántos días",
-                            value = everyDays,
-                            onValueChange = { everyDays = it.filter(Char::isDigit).take(4) },
-                            error = "Debe ser al menos 1 día".takeIf {
-                                error == RECURRENCE_ERROR || (everyDays.isNotEmpty() && everyDays.toLongOrNull()?.let { it >= 1 } != true)
-                            },
-                        )
                     }
                 }
-            }
 
-            // Los errores de un campo concreto ya se muestran bajo ese campo; aquí quedan los generales.
-            error?.takeIf { it !in FIELD_ERRORS }?.let { FieldError(it) }
+                // Los errores de un campo concreto ya se muestran bajo ese campo; aquí quedan los generales.
+                error?.takeIf { it !in FIELD_ERRORS }?.let { FieldError(it) }
 
-            SageButton(
-                text = when {
-                    editingSubscription != null -> "Guardar suscripción"
-                    editingInvestment != null -> "Guardar fondo"
-                    effectiveKind == "SUBSCRIPTION" -> "Guardar suscripción"
-                    effectiveKind == "INVESTMENT" -> "Crear fondo"
-                    effectiveKind == "INCOME" -> "Guardar ingreso"
-                    effectiveKind == "TRANSFER" -> "Guardar transferencia"
-                    else -> "Guardar gasto"
-                },
-                onClick = {
-                    val account = selectedAccount
-                    val minor = amountMinor
-                    val recurValid = if (recurMonthly) {
-                        dayOfMonth.toIntOrNull()?.let { it in 1..31 } == true
-                    } else {
-                        everyDays.toLongOrNull()?.let { it >= 1 } == true
-                    }
-                    // Plazo fijo: (meses, tasa) si es válido; null si el plazo está apagado.
-                    val term = fixedTermOrNull(fixedTerm, termText, rateText, amountMinor)
-                    val termInvalid = fixedTerm && term == null
-                    if (editingSubscription != null) {
-                        when {
-                            movementName.isBlank() -> error = NAME_ERROR
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            !recurValid -> error = RECURRENCE_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val frequency = if (recurMonthly) "MONTHLY" else "DAILY"
-                                val interval = if (recurMonthly) dayOfMonth.toLong() else everyDays.toLong()
-                                subVm.updateSubscription(editingSubscription.id, movementName.trim(), minor, frequency, interval, account?.id)
-                                onDismiss()
-                            }
-                        }
-                    } else if (editingInvestment != null) {
-                        when {
-                            movementName.isBlank() -> error = NAME_ERROR
-
-                            account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            termInvalid -> error = TERM_ERROR
-
-                            periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val frequency = if (!periodic) {
-                                    null
-                                } else if (recurMonthly) {
-                                    "MONTHLY"
-                                } else {
-                                    "DAILY"
-                                }
-                                val interval = if (!periodic) {
-                                    null
-                                } else if (recurMonthly) {
-                                    dayOfMonth.toLong()
-                                } else {
-                                    everyDays.toLong()
-                                }
-                                invVm.updateInvestment(editingInvestment.id, movementName.trim(), minor, account.id, periodic, frequency, interval, term?.first, term?.second)
-                                onDismiss()
-                            }
-                        }
-                    } else if (isTransfer) {
-                        val dest = selectedDest
-                        when {
-                            account == null || dest == null -> error = "Elige cuenta origen y destino."
-
-                            account.id == dest.id -> error = "Origen y destino deben ser distintos."
-
-                            account.currency != dest.currency -> error = "Origen y destino deben tener la misma moneda."
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                vm.saveTransfer(existing?.id, account.id, dest.id, minor, "", dateEpochDay)
-                                onDismiss()
-                            }
-                        }
-                    } else if (kind == "SUBSCRIPTION") {
-                        when {
-                            movementName.isBlank() -> error = NAME_ERROR
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            !recurValid -> error = RECURRENCE_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val frequency = if (recurMonthly) "MONTHLY" else "DAILY"
-                                val interval = if (recurMonthly) dayOfMonth.toLong() else everyDays.toLong()
-                                subVm.addSubscription(movementName.trim(), minor, frequency, interval, account?.id, dateEpochDay)
-                                onDismiss()
-                            }
-                        }
-                    } else if (kind == "INVESTMENT") {
-                        when {
-                            movementName.isBlank() -> error = NAME_ERROR
-
-                            account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            termInvalid -> error = TERM_ERROR
-
-                            periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                val frequency = if (!periodic) {
-                                    null
-                                } else if (recurMonthly) {
-                                    "MONTHLY"
-                                } else {
-                                    "DAILY"
-                                }
-                                val interval = if (!periodic) {
-                                    null
-                                } else if (recurMonthly) {
-                                    dayOfMonth.toLong()
-                                } else {
-                                    everyDays.toLong()
-                                }
-                                invVm.addInvestment(movementName.trim(), minor, account.id, periodic, frequency, interval, dateEpochDay, term?.first, term?.second)
-                                onDismiss()
-                            }
-                        }
-                    } else {
-                        when {
-                            account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
-
-                            categoryId == null -> error = CATEGORY_ERROR
-
-                            subcategoryId == null -> error = SUBCATEGORY_ERROR
-
-                            minor <= 0 -> error = AMOUNT_ERROR
-
-                            else -> {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                // Sin campo de nota manual, la nota es siempre el nombre de la
-                                // subcategoría/categoría (y así la búsqueda la encuentra).
-                                val autoNote = selectedSubcategory?.name ?: selectedCategory?.name ?: ""
-                                vm.save(
-                                    id = existing?.id,
-                                    accountId = account.id,
-                                    categoryId = subcategoryId!!,
-                                    amountMinor = minor,
-                                    kind = kind,
-                                    note = autoNote,
-                                    dateEpochDay = dateEpochDay,
-                                    installments = cuotasText.toLongOrNull()?.coerceIn(1, MAX_INSTALLMENTS) ?: 1,
-                                )
-                                onDismiss()
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            if (editingSubscription != null) {
-                TextButton(
-                    onClick = {
-                        confirmDelete = "esta suscripción" to {
-                            subVm.deleteSubscription(editingSubscription.id)
-                            onDismiss()
-                        }
+                SageButton(
+                    text = when {
+                        editingSubscription != null -> "Guardar suscripción"
+                        editingInvestment != null -> "Guardar fondo"
+                        effectiveKind == "SUBSCRIPTION" -> "Guardar suscripción"
+                        effectiveKind == "INVESTMENT" -> "Crear fondo"
+                        effectiveKind == "INCOME" -> "Guardar ingreso"
+                        effectiveKind == "TRANSFER" -> "Guardar transferencia"
+                        else -> "Guardar gasto"
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Eliminar suscripción", style = LocalSageType.current.label) }
-            } else if (editingInvestment != null) {
-                TextButton(
                     onClick = {
-                        confirmDelete = "este fondo" to {
-                            invVm.deleteInvestment(editingInvestment.id)
-                            onDismiss()
-                        }
-                    },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Eliminar fondo", style = LocalSageType.current.label) }
-            } else if (existing != null) {
-                TextButton(
-                    onClick = {
-                        val block = vm.deleteBlockReason(existing.id)
-                        if (block != null) {
-                            blockedDelete = block
+                        val account = selectedAccount
+                        val minor = amountMinor
+                        val recurValid = if (recurMonthly) {
+                            dayOfMonth.toIntOrNull()?.let { it in 1..31 } == true
                         } else {
-                            // Una cuota arrastra la compra completa (ver TransactionsViewModel.delete).
-                            val cuotas = vm.deletionGroup(existing.id).size
-                            confirmDelete = (if (cuotas > 1) "la compra a cuotas completa ($cuotas cuotas)" else "este movimiento") to {
-                                vm.delete(existing.id)
-                                onDismiss()
+                            everyDays.toLongOrNull()?.let { it >= 1 } == true
+                        }
+                        // Plazo fijo: (meses, tasa) si es válido; null si el plazo está apagado.
+                        val term = fixedTermOrNull(fixedTerm, termText, rateText, amountMinor)
+                        val termInvalid = fixedTerm && term == null
+                        if (editingSubscription != null) {
+                            when {
+                                movementName.isBlank() -> error = NAME_ERROR
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                !recurValid -> error = RECURRENCE_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val frequency = if (recurMonthly) "MONTHLY" else "DAILY"
+                                    val interval = if (recurMonthly) dayOfMonth.toLong() else everyDays.toLong()
+                                    subVm.updateSubscription(editingSubscription.id, movementName.trim(), minor, frequency, interval, account?.id)
+                                    onDismiss()
+                                }
+                            }
+                        } else if (editingInvestment != null) {
+                            when {
+                                movementName.isBlank() -> error = NAME_ERROR
+
+                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                termInvalid -> error = TERM_ERROR
+
+                                periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val frequency = if (!periodic) {
+                                        null
+                                    } else if (recurMonthly) {
+                                        "MONTHLY"
+                                    } else {
+                                        "DAILY"
+                                    }
+                                    val interval = if (!periodic) {
+                                        null
+                                    } else if (recurMonthly) {
+                                        dayOfMonth.toLong()
+                                    } else {
+                                        everyDays.toLong()
+                                    }
+                                    invVm.updateInvestment(editingInvestment.id, movementName.trim(), minor, account.id, periodic, frequency, interval, term?.first, term?.second)
+                                    onDismiss()
+                                }
+                            }
+                        } else if (isTransfer) {
+                            val dest = selectedDest
+                            when {
+                                account == null || dest == null -> error = "Elige cuenta origen y destino."
+
+                                account.id == dest.id -> error = "Origen y destino deben ser distintos."
+
+                                account.currency != dest.currency -> error = "Origen y destino deben tener la misma moneda."
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    vm.saveTransfer(existing?.id, account.id, dest.id, minor, "", dateEpochDay)
+                                    onDismiss()
+                                }
+                            }
+                        } else if (kind == "SUBSCRIPTION") {
+                            when {
+                                movementName.isBlank() -> error = NAME_ERROR
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                !recurValid -> error = RECURRENCE_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val frequency = if (recurMonthly) "MONTHLY" else "DAILY"
+                                    val interval = if (recurMonthly) dayOfMonth.toLong() else everyDays.toLong()
+                                    subVm.addSubscription(movementName.trim(), minor, frequency, interval, account?.id, dateEpochDay)
+                                    onDismiss()
+                                }
+                            }
+                        } else if (kind == "INVESTMENT") {
+                            when {
+                                movementName.isBlank() -> error = NAME_ERROR
+
+                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                termInvalid -> error = TERM_ERROR
+
+                                periodic && !fixedTerm && !recurValid -> error = RECURRENCE_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    val frequency = if (!periodic) {
+                                        null
+                                    } else if (recurMonthly) {
+                                        "MONTHLY"
+                                    } else {
+                                        "DAILY"
+                                    }
+                                    val interval = if (!periodic) {
+                                        null
+                                    } else if (recurMonthly) {
+                                        dayOfMonth.toLong()
+                                    } else {
+                                        everyDays.toLong()
+                                    }
+                                    invVm.addInvestment(movementName.trim(), minor, account.id, periodic, frequency, interval, dateEpochDay, term?.first, term?.second)
+                                    onDismiss()
+                                }
+                            }
+                        } else {
+                            when {
+                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+
+                                categoryId == null -> error = CATEGORY_ERROR
+
+                                subcategoryId == null -> error = SUBCATEGORY_ERROR
+
+                                minor <= 0 -> error = AMOUNT_ERROR
+
+                                else -> {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    // Sin campo de nota manual, la nota es siempre el nombre de la
+                                    // subcategoría/categoría (y así la búsqueda la encuentra).
+                                    val autoNote = selectedSubcategory?.name ?: selectedCategory?.name ?: ""
+                                    vm.save(
+                                        id = existing?.id,
+                                        accountId = account.id,
+                                        categoryId = subcategoryId!!,
+                                        amountMinor = minor,
+                                        kind = kind,
+                                        note = autoNote,
+                                        dateEpochDay = dateEpochDay,
+                                        installments = cuotasText.toLongOrNull()?.coerceIn(1, MAX_INSTALLMENTS) ?: 1,
+                                    )
+                                    onDismiss()
+                                }
                             }
                         }
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Eliminar movimiento", style = LocalSageType.current.label) }
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                if (editingSubscription != null) {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = "esta suscripción" to {
+                                subVm.deleteSubscription(editingSubscription.id)
+                                onDismiss()
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Eliminar suscripción", style = LocalSageType.current.label) }
+                } else if (editingInvestment != null) {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = "este fondo" to {
+                                invVm.deleteInvestment(editingInvestment.id)
+                                onDismiss()
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Eliminar fondo", style = LocalSageType.current.label) }
+                } else if (existing != null) {
+                    TextButton(
+                        onClick = {
+                            val block = vm.deleteBlockReason(existing.id)
+                            if (block != null) {
+                                blockedDelete = block
+                            } else {
+                                // Una cuota arrastra la compra completa (ver TransactionsViewModel.delete).
+                                val cuotas = vm.deletionGroup(existing.id).size
+                                confirmDelete = (if (cuotas > 1) "la compra a cuotas completa ($cuotas cuotas)" else "este movimiento") to {
+                                    vm.delete(existing.id)
+                                    onDismiss()
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) { Text("Eliminar movimiento", style = LocalSageType.current.label) }
+                }
             }
         }
     }

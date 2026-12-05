@@ -167,29 +167,6 @@ fun InvestmentsScreen(
         )
     }
 
-    if (fundSheet == FundSheetTab.Movements && open.isNotEmpty()) {
-        FundActionSheet(
-            investments = open,
-            accounts = accounts,
-            accountNameById = accountNameById,
-            contributionsByInvestment = contributionsByInvestment,
-            onDismiss = { fundSheet = null },
-            onSwitchToNewFund = { fundSheet = FundSheetTab.NewFund },
-            onConfirm = { id, action, amountMinor, accountId ->
-                when (action) {
-                    FundAction.Contribute -> vm.contribute(id, amountMinor, accountId)
-
-                    FundAction.Withdraw -> vm.withdraw(id, amountMinor)
-
-                    FundAction.Close -> open.firstOrNull { it.id == id }?.let { inv ->
-                        pendingClose = inv to amountMinor
-                    }
-                }
-                fundSheet = null
-            },
-        )
-    }
-
     pendingClose?.let { (inv, amountMinor) ->
         val amountText = LocalMoneyFormat.current.format(amountMinor, inv.currency)
         ConfirmDialog(
@@ -223,14 +200,43 @@ fun InvestmentsScreen(
     editingId?.let { id ->
         TransactionFormScreen(transactionId = null, investmentId = id, onDismiss = { editingId = null })
     }
-    if (fundSheet == FundSheetTab.NewFund) {
+    fundSheet?.let { tab ->
+        // Una sola hoja: la del formulario de fondo, que con fondos abiertos lleva las pestañas
+        // Nuevo Fondo | Movimientos y cambia solo su contenido (sin cerrar y abrir otra hoja).
         // Sin fondos abiertos la pestaña Movimientos no tendría nada: el formulario va solo.
-        val tabs: (@Composable ((() -> Unit) -> Unit) -> Unit)? = if (open.isEmpty()) {
+        val host = if (open.isEmpty()) {
             null
         } else {
-            { guardLeave -> FundSheetTabs(FundSheetTab.NewFund) { tab -> guardLeave { fundSheet = tab } } }
+            FormSheetHost(
+                header = { FundSheetTabs(tab) { fundSheet = it } },
+                title = if (tab == FundSheetTab.Movements) "Mover dinero de un fondo" else null,
+                body = if (tab == FundSheetTab.Movements) {
+                    {
+                        FundMovementsContent(
+                            investments = open,
+                            accounts = accounts,
+                            accountNameById = accountNameById,
+                            contributionsByInvestment = contributionsByInvestment,
+                            onConfirm = { id, action, amountMinor, accountId ->
+                                when (action) {
+                                    FundAction.Contribute -> vm.contribute(id, amountMinor, accountId)
+
+                                    FundAction.Withdraw -> vm.withdraw(id, amountMinor)
+
+                                    FundAction.Close -> open.firstOrNull { it.id == id }?.let { inv ->
+                                        pendingClose = inv to amountMinor
+                                    }
+                                }
+                                fundSheet = null
+                            },
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
         }
-        CompositionLocalProvider(LocalFormHeaderContent provides tabs) {
+        CompositionLocalProvider(LocalFormSheetHost provides host) {
             TransactionFormScreen(transactionId = null, initialKind = "INVESTMENT", onDismiss = { fundSheet = null })
         }
     }
@@ -351,10 +357,10 @@ fun InvestmentsScreen(
             }
         }
         // Mismo botón que en Suscripciones y Movimientos. Sin fondos abiertos crea uno directo; con
-        // fondos abre la hoja con las pestañas Movimientos | Nuevo fondo.
+        // fondos abre la hoja con las pestañas Nuevo Fondo | Movimientos (Nuevo Fondo primero).
         AddFab(
             label = if (open.isEmpty()) "Nuevo fondo" else "Nuevo fondo, aportar, retirar o cerrar",
-            onClick = { fundSheet = if (open.isEmpty()) FundSheetTab.NewFund else FundSheetTab.Movements },
+            onClick = { fundSheet = FundSheetTab.NewFund },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
         BottomSnackbarHost(snackbarHostState, aboveFab = true)
@@ -393,7 +399,7 @@ private fun fundActionLabel(action: FundAction): String = when (action) {
     FundAction.Close -> "Cerrar"
 }
 
-private enum class FundSheetTab { Movements, NewFund }
+private enum class FundSheetTab { NewFund, Movements }
 
 /** Pestañas de la hoja del +, con las mismas pastillas que Aportar/Retirar/Cerrar. */
 @Composable
@@ -402,24 +408,21 @@ private fun FundSheetTabs(selected: FundSheetTab, onSelect: (FundSheetTab) -> Un
         options = FundSheetTab.entries.toList(),
         selected = selected,
         onSelect = { if (it != selected) onSelect(it) },
-        label = { if (it == FundSheetTab.Movements) "Movimientos" else "Nuevo fondo" },
+        label = { if (it == FundSheetTab.NewFund) "Nuevo Fondo" else "Movimientos" },
     )
 }
 
 /**
- * Sheet del FAB "Movimiento": elige inversión abierta, acción y monto. Aportar y Retirar piden un
+ * Pestaña Movimientos de la hoja del + (dentro de la hoja del formulario de fondo): elige inversión abierta, acción y monto. Aportar y Retirar piden un
  * monto > 0 y no cierran nada. Cerrar pide el retiro final (0 si ya se retiró todo) y muestra en vivo
  * el rendimiento resultante: (retirado acumulado + final) − aportado.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FundActionSheet(
+private fun FundMovementsContent(
     investments: List<Investment>,
     accounts: List<Account>,
     accountNameById: Map<Long, String>,
     contributionsByInvestment: Map<Long, List<TransactionRow>>,
-    onDismiss: () -> Unit,
-    onSwitchToNewFund: () -> Unit,
     onConfirm: (investmentId: Long, action: FundAction, amountMinor: Long, accountId: Long?) -> Unit,
 ) {
     var selectedId by remember { mutableStateOf(investments.first().id) }
@@ -440,63 +443,50 @@ private fun FundActionSheet(
         FundAction.Close -> "Retiro final" to "Cerrar inversión"
     }
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = null,
-        containerColor = MaterialTheme.colorScheme.background,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            SheetHeader(title = "Mover dinero de un fondo", onDismiss = onDismiss)
-            FundSheetTabs(FundSheetTab.Movements) { onSwitchToNewFund() }
-            // Mismas pastillas que Gasto/Ingreso/Transferencia en TransactionFormScreen.
-            SegmentedControl(
-                options = FundAction.entries.toList(),
-                selected = action,
-                onSelect = { action = it },
-                label = ::fundActionLabel,
-            )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Mismas pastillas que Gasto/Ingreso/Transferencia en TransactionFormScreen.
+        SegmentedControl(
+            options = FundAction.entries.toList(),
+            selected = action,
+            onSelect = { action = it },
+            label = ::fundActionLabel,
+        )
+        PickerField(
+            label = "Fondo",
+            options = investments,
+            selected = investment,
+            optionLabel = { it.name },
+            trailingLabel = { accountNameById[it.accountId] },
+            onSelect = { selectedId = it.id },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (action == FundAction.Contribute && sourceAccount != null) {
             PickerField(
-                label = "Fondo",
-                options = investments,
-                selected = investment,
+                label = "Cuenta",
+                options = sourceAccounts,
+                selected = sourceAccount,
                 optionLabel = { it.name },
-                trailingLabel = { accountNameById[it.accountId] },
-                onSelect = { selectedId = it.id },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (action == FundAction.Contribute && sourceAccount != null) {
-                PickerField(
-                    label = "Cuenta",
-                    options = sourceAccounts,
-                    selected = sourceAccount,
-                    optionLabel = { it.name },
-                    onSelect = { sourceAccountId = it.id },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            MoneyField(
-                amountMinor = amountMinor,
-                onAmountChange = { amountMinor = it },
-                currencyCode = currencyCode,
-                label = label,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (action == FundAction.Close) {
-                Text("Pon 0 si ya retiraste todo.", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            FundTotalsRows(totals, amountMinor, currencyCode, showYield = action == FundAction.Close)
-            SageButton(
-                confirmLabel,
-                onClick = { onConfirm(investment.id, action, amountMinor, sourceAccount?.id ?: investment.accountId) },
-                enabled = action == FundAction.Close || amountMinor > 0,
+                onSelect = { sourceAccountId = it.id },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        MoneyField(
+            amountMinor = amountMinor,
+            onAmountChange = { amountMinor = it },
+            currencyCode = currencyCode,
+            label = label,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (action == FundAction.Close) {
+            Text("Pon 0 si ya retiraste todo.", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FundTotalsRows(totals, amountMinor, currencyCode, showYield = action == FundAction.Close)
+        SageButton(
+            confirmLabel,
+            onClick = { onConfirm(investment.id, action, amountMinor, sourceAccount?.id ?: investment.accountId) },
+            enabled = action == FundAction.Close || amountMinor > 0,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
