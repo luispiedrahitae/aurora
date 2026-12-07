@@ -481,3 +481,11 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   -165%"). La comparación de Ingresos/Gastos pasa a dinero cuando supera ±100 % ("$X más que en
   2025"); con montos ocultos no filtra la cifra. Prueba `KpiDeltaTextTest` (3). Build verde e
   instalado; **falta verla en el celular** (el recorrido automático no encontró los textos).
+- **T4, monedas en español y "Abrir ajustes" (2026-12-07):** los 149 nombres de `WORLD_CURRENCIES`
+  pasan a español, sacados del catálogo del JDK ("Peso colombiano", "Dólar estadounidense"). Las
+  instalaciones existentes se renombran una vez (`renameCurrenciesToSpanishIfNeeded`, marca
+  `currency_names_es`) con una consulta que solo toca el nombre, para no pisar las tasas de cambio
+  guardadas. Prueba `CurrencyNamesTest` (3). En Notificaciones, el aviso "¿No llegan?" lleva el botón
+  "Abrir ajustes", que en Android abre los ajustes de notificaciones de la app
+  (`rememberOpenNotificationSettings`, expect/actual; null en escritorio e iOS, donde no aparece).
+  Build verde; falta verlo en el celular (adb quedó sin autorización).

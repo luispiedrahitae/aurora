@@ -5,6 +5,7 @@ import com.finanzen.platform.systemCountryCode
 
 private const val KEY_SEEDED = "seeded"
 private const val KEY_CURRENCIES_EXPANDED = "currencies_expanded"
+private const val KEY_CURRENCY_NAMES_ES = "currency_names_es"
 private const val KEY_SYSTEM_CATEGORIES_ENSURED = "system_categories_ensured"
 private const val KEY_CONTRIBUTION_NOTES_PREFIXED = "contribution_notes_prefixed_v1"
 
@@ -87,6 +88,7 @@ fun seedIfEmpty(db: FinanzenDb) {
         }
     }
     expandCurrenciesIfNeeded(db)
+    renameCurrenciesToSpanishIfNeeded(db)
     ensureSystemCategoriesExist(db)
     enforceSystemCategories(db)
     prefixLegacyContributionNotes(db)
@@ -113,6 +115,18 @@ private fun expandCurrenciesIfNeeded(db: FinanzenDb) {
     db.transaction {
         upsertWorldCurrencies(db)
         db.settingQueries.put(KEY_CURRENCIES_EXPANDED, "true")
+    }
+}
+
+/**
+ * Las monedas se sembraron con nombres en inglés ("US Dollar"); desde dic-2026 [WORLD_CURRENCIES]
+ * los trae en español. Solo actualiza el nombre (no la tasa de cambio), una vez por instalación.
+ */
+internal fun renameCurrenciesToSpanishIfNeeded(db: FinanzenDb) {
+    if (db.settingQueries.get(KEY_CURRENCY_NAMES_ES).executeAsOneOrNull() != null) return
+    db.transaction {
+        WORLD_CURRENCIES.forEach { c -> db.currencyQueries.updateName(c.name, c.code) }
+        db.settingQueries.put(KEY_CURRENCY_NAMES_ES, "true")
     }
 }
 

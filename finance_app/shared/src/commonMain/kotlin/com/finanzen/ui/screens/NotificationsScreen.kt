@@ -21,10 +21,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.finanzen.platform.rememberOpenNotificationSettings
 import com.finanzen.ui.components.FinanceCard
 import com.finanzen.ui.components.GroupCard
 import com.finanzen.ui.components.InlineNotice
 import com.finanzen.ui.components.RowDivider
+import com.finanzen.ui.components.SageButton
+import com.finanzen.ui.components.SageButtonKind
 import com.finanzen.ui.components.ScreenColumn
 import com.finanzen.ui.components.SubScreenHeader
 import com.finanzen.ui.components.SwitchRow
@@ -98,7 +101,18 @@ fun NotificationsScreen(
                     }
                 }
             }
-            InlineNotice("¿No llegan? Revisa que las notificaciones de Sage estén activas en los ajustes del celular.")
+            // Con botón donde el sistema permite llevar directo a los ajustes de la app (Android).
+            val openSettings = rememberOpenNotificationSettings()
+            InlineNotice(
+                if (openSettings == null) {
+                    "¿No llegan? Revisa que las notificaciones de Sage estén activas en los ajustes del celular."
+                } else {
+                    "¿No llegan? Revisa que las notificaciones de Sage estén activas."
+                },
+                trailing = openSettings?.let { open ->
+                    { SageButton("Abrir ajustes", onClick = open, kind = SageButtonKind.Ghost, small = true) }
+                },
+            )
         }
     }
 }

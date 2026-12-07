@@ -20,3 +20,7 @@ VALUES (?, ?, ?, ?, ?, ?, ?);
 
 delete:
 DELETE FROM Currency WHERE code = ?;
+
+-- Solo el nombre: no toca la tasa de cambio que el usuario haya guardado.
+updateName:
+UPDATE Currency SET name = ? WHERE code = ?;
