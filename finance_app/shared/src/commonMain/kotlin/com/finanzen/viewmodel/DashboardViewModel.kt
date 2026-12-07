@@ -7,11 +7,13 @@ import com.finanzen.data.CURRENCY_LOCALE_INFO
 import com.finanzen.data.CategoryRepository
 import com.finanzen.data.CurrencyLocaleInfo
 import com.finanzen.data.DEFAULT_LOCALE_INFO
+import com.finanzen.data.InvestmentRepository
 import com.finanzen.data.SettingsRepository
 import com.finanzen.data.SubscriptionRepository
 import com.finanzen.data.TransactionRepository
 import com.finanzen.db.Account
 import com.finanzen.db.Category
+import com.finanzen.db.Investment
 import com.finanzen.db.Subscription
 import com.finanzen.db.TransactionRow
 import com.finanzen.domain.RecurrenceSchedule
@@ -56,6 +58,16 @@ data class DashboardData(
     // Gasto proyectado a fin de mes (regla de tres sobre los días transcurridos); solo se calcula
     // en modo MONTH cuando el mes seleccionado es el mes en curso, null en cualquier otro caso.
     val projectedExpenseMinor: Long? = null,
+    // Cierre del mes: aportes y retiros de fondos van aparte (no son ingreso ni gasto) y
+    // ingresos − gastos − aportes + retiros = cambio en las cuentas, tarjetas incluidas.
+    val toFundsMinor: Long = 0,
+    val fromFundsMinor: Long = 0,
+    val accountsChangeMinor: Long = 0,
+    // Patrimonio = en cuentas + en fondos abiertos − deuda de tarjetas (deuda en positivo).
+    val cashMinor: Long = 0,
+    val fundsMinor: Long = 0,
+    val cardDebtMinor: Long = 0,
+    val netWorthMinor: Long = 0,
 )
 
 /** Una cuenta con su saldo actual, para la fila de barras del inicio. */
@@ -103,6 +115,7 @@ class DashboardViewModel(
     categoryRepo: CategoryRepository,
     subscriptionRepo: SubscriptionRepository,
     settingsRepo: SettingsRepository,
+    investmentRepo: InvestmentRepository,
 ) : ViewModel() {
 
     private val _mode = MutableStateFlow(PeriodMode.YEAR)
@@ -136,12 +149,13 @@ class DashboardViewModel(
             txRepo.observeAll(),
             accountRepo.observeAll(),
             categoryRepo.observeAll(),
-            subscriptionRepo.observeActive(),
+            // Suscripciones y fondos abiertos juntos: combine tipado admite hasta 5 flujos.
+            combine(subscriptionRepo.observeActive(), investmentRepo.observeOpen()) { subs, funds -> subs to funds },
             combine(_mode, _month, _year) { mode, month, year -> Triple(mode, month, year) },
-        ) { txs, accounts, cats, subscriptions, (mode, month, year) ->
+        ) { txs, accounts, cats, (subscriptions, openFunds), (mode, month, year) ->
             val baseCurrency = settingsRepo.baseCurrency()
             val locale = CURRENCY_LOCALE_INFO[baseCurrency] ?: DEFAULT_LOCALE_INFO
-            computeDashboard(txs, accounts, cats, subscriptions, mode, month, year, baseCurrency, locale)
+            computeDashboard(txs, accounts, cats, subscriptions, mode, month, year, baseCurrency, locale, investments = openFunds)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
@@ -184,6 +198,7 @@ class DashboardViewModel(
             baseCurrency: String,
             locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO,
             today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
+            investments: List<Investment> = emptyList(),
         ): DashboardData {
             // La app no maneja FX (ver SettingsRepository.setBaseCurrency): una cuenta o transacción
             // en una moneda distinta a la base no se convierte, se excluye de los totales para no
@@ -197,15 +212,26 @@ class DashboardViewModel(
             // antes solo se sumaban ingresos − gastos y el saldo inicial de una cuenta quedaba fuera.
             val totalBalance = netWorthAt(baseAccounts, baseTxs, Long.MAX_VALUE)
 
-            val periodTxs = filterByPeriod(baseTxs, mode, month, year)
+            // Aportes y retiros de fondos (investmentId) no son ingreso ni gasto: el dinero sigue
+            // siendo tuyo, solo cambia de lugar. Van aparte en el cierre del mes.
+            val ownTxs = baseTxs.filter { it.investmentId == null }
+            val periodAllTxs = filterByPeriod(baseTxs, mode, month, year)
+            val periodTxs = periodAllTxs.filter { it.investmentId == null }
             val periodIncome = periodTxs.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
             val periodExpense = periodTxs.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
+            val periodFundTxs = periodAllTxs.filter { it.investmentId != null }
+            val toFunds = periodFundTxs.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
+            val fromFunds = periodFundTxs.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
+            // Cambio real de todas las cuentas (tarjetas incluidas) en el periodo, no la fórmula: así
+            // el cierre se puede comprobar contra él.
+            val accountsChange = AccountsViewModel.computeBalances(baseAccounts, periodAllTxs).values.sum() -
+                baseAccounts.sumOf { it.openingBalanceMinor }
 
             // Periodo anterior (mes previo o año previo, según el modo), para los deltas "vs
             // anterior" de los KPI de ingresos/gastos.
             val prevPeriodTxs = when (mode) {
-                PeriodMode.MONTH -> filterByPeriod(baseTxs, mode, month.plus(DatePeriod(months = -1)), year)
-                PeriodMode.YEAR -> filterByPeriod(baseTxs, mode, month, year - 1)
+                PeriodMode.MONTH -> filterByPeriod(ownTxs, mode, month.plus(DatePeriod(months = -1)), year)
+                PeriodMode.YEAR -> filterByPeriod(ownTxs, mode, month, year - 1)
             }
             val prevIncome = prevPeriodTxs.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
             val prevExpense = prevPeriodTxs.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
@@ -223,7 +249,7 @@ class DashboardViewModel(
             val frequent = computeFrequentExpenses(periodExpenseTxs, cats)
 
             val incomeExpenseTrend = when (mode) {
-                PeriodMode.MONTH -> computeDailyTrend(baseTxs, month)
+                PeriodMode.MONTH -> computeDailyTrend(ownTxs, month)
                 PeriodMode.YEAR -> computeMonthlyTrend(periodTxs, locale)
             }
             val netWorthTrend = when (mode) {
@@ -243,7 +269,17 @@ class DashboardViewModel(
 
             val projected = if (mode == PeriodMode.MONTH) projectMonthEndExpense(periodExpense, today, month) else null
 
+            val cardDebt = -baseAccounts.filter { it.type == "CREDIT" }.sumOf { balanceByAccountId[it.id] ?: 0L }
+            val funds = fundsBalance(investments.filter { it.currency == baseCurrency }, baseTxs)
+
             return DashboardData(
+                toFundsMinor = toFunds,
+                fromFundsMinor = fromFunds,
+                accountsChangeMinor = accountsChange,
+                cashMinor = totalBalance,
+                fundsMinor = funds,
+                cardDebtMinor = cardDebt,
+                netWorthMinor = totalBalance + funds - cardDebt,
                 totalBalanceMinor = totalBalance,
                 periodIncomeMinor = periodIncome,
                 periodExpenseMinor = periodExpense,
@@ -260,6 +296,13 @@ class DashboardViewModel(
                 prevPeriodExpenseMinor = prevExpense,
                 projectedExpenseMinor = projected,
             )
+        }
+
+        /** Lo que hay hoy en los fondos abiertos: aportes − retiros. Un fondo cerrado ya devolvió
+         * su dinero (el retiro final), así que no cuenta. */
+        internal fun fundsBalance(investments: List<Investment>, txs: List<TransactionRow>): Long {
+            val open = investments.filter { it.status == "OPEN" }.map { it.id }.toSet()
+            return txs.filter { it.investmentId in open }.sumOf { if (it.kind == "EXPENSE") it.amountMinor else -it.amountMinor }
         }
 
         /** Ingreso y gasto de cada mes del año [periodTxs] (ya filtrado a ese año) — 12 puntos. */

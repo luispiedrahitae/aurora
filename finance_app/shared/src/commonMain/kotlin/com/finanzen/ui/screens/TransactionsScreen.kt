@@ -250,6 +250,13 @@ internal fun BlockedDeleteDialog(block: TransactionsViewModel.DeleteBlock, onDis
     )
 }
 
+/** Título de la fila: la nota, o la categoría si no hay. "Aporte: Fondo" → "Aporte · Fondo". */
+private fun transactionTitle(row: TransactionRow, category: Category?): String = when {
+    row.kind == "TRANSFER" -> row.note.ifBlank { "Transferencia" }
+    row.investmentId != null -> row.note.replaceFirst(": ", " · ").ifBlank { category?.name ?: kindLabel(row.kind) }
+    else -> row.note.ifBlank { category?.name ?: kindLabel(row.kind) }
+}
+
 /** Estado vacío: distingue "no hay nada" de "nada coincide con la búsqueda o el filtro", y dice cuál. */
 @Composable
 private fun TransactionsEmpty(query: String, filter: TxFilter, monthLabel: String, demoVm: DemoDataViewModel = koinViewModel()) {
@@ -368,7 +375,7 @@ private fun TransactionItem(
     SwipeToDeleteRow(onSwipeToDelete = onSwipeToDelete, modifier = modifier, shape = RectangleShape) {
         Box(Modifier.background(MaterialTheme.colorScheme.surface)) {
             ListRow(
-                title = if (isTransfer) row.note.ifBlank { "Transferencia" } else row.note.ifBlank { category?.name ?: kindLabel(row.kind) },
+                title = transactionTitle(row, category),
                 subtitle = subtitle,
                 onClick = onClick,
                 leading = {
@@ -401,7 +408,9 @@ private fun TransactionItem(
                             currency = row.currency,
                             style = LocalSageType.current.amountMd,
                             signed = true,
-                            colorOverride = amountColor,
+                            // Aporte o retiro de un fondo: el dinero sigue siendo tuyo, no es gasto ni
+                            // ingreso (cierre del mes) → color neutro, como las transferencias.
+                            colorOverride = if (isInvestment) MaterialTheme.colorScheme.onSurfaceVariant else amountColor,
                         )
                     }
                 },

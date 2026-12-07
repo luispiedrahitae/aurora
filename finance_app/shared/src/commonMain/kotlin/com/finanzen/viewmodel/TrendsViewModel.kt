@@ -107,7 +107,8 @@ internal fun computeTrends(
     month: LocalDate,
     today: LocalDate,
 ): TrendsData {
-    val movements = txs.filter { it.currency == currency }.map { it.toMovement() }
+    // Aportes y retiros de fondos no son gasto ni ingreso (cierre del mes): fuera de Tendencias.
+    val movements = txs.filter { it.currency == currency && it.investmentId == null }.map { it.toMovement() }
     val oneOff = movements.filter { !it.recurring }
     val first = month.firstOfMonth()
     val isCurrent = today.firstOfMonth() == first

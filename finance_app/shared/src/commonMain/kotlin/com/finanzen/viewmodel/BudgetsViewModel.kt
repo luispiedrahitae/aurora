@@ -106,7 +106,8 @@ class BudgetsViewModel(
             val limitByCat = budgets.groupBy { it.categoryId }
                 .mapValues { (_, rows) -> rows.filter { it.periodMonth <= period }.maxByOrNull { it.periodMonth }?.limitMinor ?: 0L }
             val spentByCat = txs.asSequence()
-                .filter { it.kind == "EXPENSE" && it.currency == currency && monthOf(it.date) == period }
+                // Los aportes a fondos no son gasto: no consumen presupuesto (cierre del mes).
+                .filter { it.kind == "EXPENSE" && it.investmentId == null && it.currency == currency && monthOf(it.date) == period }
                 .groupBy { it.categoryId }
                 .mapValues { (_, list) -> list.sumOf { it.amountMinor } }
             val catById = cats.associateBy { it.id }

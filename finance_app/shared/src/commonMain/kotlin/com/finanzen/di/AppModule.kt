@@ -70,7 +70,7 @@ val sharedModule: Module = module {
     single { BudgetRepository(get()) }
     single { FundSimulationRepository(get()) }
 
-    viewModel { DashboardViewModel(get(), get(), get(), get(), get()) }
+    viewModel { DashboardViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { TransactionsViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { CategoriesViewModel(get()) }
     viewModel { BudgetsViewModel(get(), get(), get(), get()) }

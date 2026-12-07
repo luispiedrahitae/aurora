@@ -308,15 +308,23 @@ private fun DayTxRow(row: TransactionRow, category: Category?, parentCategory: C
     val finance = LocalFinanceColors.current
     val fmt = LocalMoneyFormat.current
     val isTransfer = row.kind == "TRANSFER"
-    val (signedAmount, amountColor) = signedAmountAndColor(row.kind, row.amountMinor, finance)
-    val tone = when (row.kind) {
-        "INCOME" -> AvatarTone.Income
-        "EXPENSE" -> AvatarTone.Expense
+    // Aporte o retiro de un fondo: ni gasto ni ingreso (cierre del mes) → neutro, como en Movimientos.
+    val isInvestment = row.investmentId != null
+    val (signedAmount, kindColor) = signedAmountAndColor(row.kind, row.amountMinor, finance)
+    val amountColor = if (isInvestment) MaterialTheme.colorScheme.onSurfaceVariant else kindColor
+    val tone = when {
+        isInvestment -> AvatarTone.Accent
+        row.kind == "INCOME" -> AvatarTone.Income
+        row.kind == "EXPENSE" -> AvatarTone.Expense
         else -> AvatarTone.Accent
     }
     ListRow(
         // Título = subcategoría (lo que el usuario eligió), como en Movimientos; nunca "(sin nota)".
-        title = if (isTransfer) "Transferencia" else category?.name ?: row.note.ifBlank { kindLabel(row.kind) },
+        title = when {
+            isTransfer -> "Transferencia"
+            isInvestment -> row.note.replaceFirst(": ", " · ").ifBlank { category?.name ?: kindLabel(row.kind) }
+            else -> category?.name ?: row.note.ifBlank { kindLabel(row.kind) }
+        },
         subtitle = parentCategory?.name ?: kindLabel(row.kind),
         leading = {
             if (category != null) CategoryAvatar(name = category.name, tone = tone) else KindAvatar(kind = row.kind)

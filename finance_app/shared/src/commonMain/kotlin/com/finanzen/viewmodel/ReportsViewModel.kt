@@ -104,11 +104,14 @@ class ReportsViewModel(
         // Siempre la moneda base: antes se tomaba la de la primera fila (o "USD" sin filas) y se
         // sumaban todas las monedas juntas. Mismo criterio que el Resumen.
         val currency = settingsRepo.baseCurrency()
-        val rows = filterByPeriod(allTxs, _mode.value, _month.value, _year.value).filter { it.currency == currency }
+        // Aportes y retiros de fondos no son ingreso ni gasto (cierre del mes, como el Resumen): el
+        // balance y los presupuestos van sin ellos; los fondos tienen su propia sección.
+        val ownTxs = allTxs.filter { it.investmentId == null }
+        val rows = filterByPeriod(ownTxs, _mode.value, _month.value, _year.value).filter { it.currency == currency }
         val categories = db.categoryQueries.selectAll().executeAsList()
 
         val budgets = db.budgetQueries.selectAll().executeAsList()
-        val budgetRows = aggregateBudgets(budgets, categories, allTxs, _mode.value, _month.value, _year.value, currency)
+        val budgetRows = aggregateBudgets(budgets, categories, ownTxs, _mode.value, _month.value, _year.value, currency)
 
         val netWorthAccounts = accountRepo.all().filter { it.currency == currency }
         val netWorthAccountIds = netWorthAccounts.map { it.id }.toSet()

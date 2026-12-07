@@ -141,7 +141,7 @@ fun DashboardScreen(
                         currency = data.currency,
                         hidden = hideAmounts,
                         onToggleHidden = { settingsVm.setHideAmounts(!hideAmounts) },
-                    )
+                    ) { NetWorthBreakdown(data, Modifier.padding(top = spacing.sm)) }
                 }
 
                 val prevLabel = when (mode) {
@@ -171,6 +171,7 @@ fun DashboardScreen(
                         )
                     }
                 }
+                item { PeriodCloseCard(data, mode, isCurrentPeriod(mode, month, year)) }
                 item {
                     SubscriptionsSummaryRow(
                         yearly = mode == PeriodMode.YEAR,
@@ -250,6 +251,7 @@ private fun BalanceHeroCard(
     currency: String,
     hidden: Boolean,
     onToggleHidden: () -> Unit,
+    breakdown: @Composable () -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
 
@@ -261,7 +263,7 @@ private fun BalanceHeroCard(
     val fmt = LocalMoneyFormat.current
     val haptic = LocalHapticFeedback.current
     // La cifra va en tinta; solo un saldo negativo toma el color de gasto (con su signo).
-    val heroColor = if (totalBalance < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface
+    val heroColor = if (totalBalance < 0 && !hidden) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface
     val animatedBalance by animateFloatAsState(targetValue = totalBalance.toFloat(), animationSpec = motionTween(400))
     val balanceText = if (hidden) MASK else fmt.format(animatedBalance.toLong(), currency)
 
@@ -292,6 +294,7 @@ private fun BalanceHeroCard(
                 color = heroColor,
                 style = LocalSageType.current.amountHero,
             )
+            breakdown()
         }
     }
 }

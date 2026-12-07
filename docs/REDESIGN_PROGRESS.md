@@ -449,3 +449,17 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   Clara→Terracota, Oliva Oscuro→Oliva, Helecho→Musgo, Arcilla y Burdeos→Vinotinto, Rosa→Ciruela,
   Azul Acero y Azul Pizarra→Azul Marino. Prueba nueva: `AccentPresetTest`. Con esto T3 queda
   completa.
+- **T4, cierre del mes (decisión 1), 2026-12-07:**
+  - Aportes y retiros de fondos (`investmentId`) dejan de contar como ingreso o gasto en Resumen
+    (KPI, categorías, frecuentes, gráfico, meta de ahorro), Tendencias, Presupuesto, el balance y los
+    presupuestos del PDF de Reportes, y el neto diario de Movimientos y Calendario.
+  - Resumen: tarjeta "Cómo cerró / Cómo va el mes (o año)": Ingresos − Gastos − A tus fondos + De tus
+    fondos = Cambio en tus cuentas, calculado del cambio real de todas las cuentas (tarjetas incluidas).
+    Bajo "Tu saldo": En fondos · Debes en tarjetas · Patrimonio (solo si hay fondos o deuda).
+  - Movimientos y Calendario muestran "Aporte · <fondo>" en color neutro.
+  - Pruebas nuevas: `MonthCloseTest` (6): no son ingreso/gasto, el cierre cuadra con el cambio real
+    de las cuentas aunque el aporte se pague con tarjeta, patrimonio solo con fondos abiertos, fuera
+    de categorías, Tendencias y presupuestos.
+  - Efecto con tus datos: en 2026, los gastos pasan de "+550 % vs 2025" a "-4 %" y el ahorro de
+    -165 % a 63 %, porque los aportes dejaron de contar como gasto. Verificado el diseño con los
+    montos ocultos (no se cambió ese ajuste).
