@@ -438,3 +438,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   (el rojo o verde delataba el signo), TalkBack dice "Monto oculto" y el eje del gráfico de
   Tendencias no rotula cifras. Los campos donde se escribe un monto siguen mostrando lo que se
   teclea. Verificado en Cuentas.
+- **T3, controles (2026-12-07):** el tipo de cuenta usa `SegmentedControl` (como Gasto/Ingreso/
+  Transferencia). "Crear cuenta", "Guardar presupuesto" y Aportar/Retirar quedan siempre activos: si
+  falta algo, al tocarlos se marca el campo ("Escribe un nombre.", "Escribe un límite mayor que 0.",
+  "Escribe un monto mayor que 0."). Verificado el aspecto; el toque con el campo vacío no se probó en
+  el celular para no arriesgar crear datos.

@@ -86,7 +86,7 @@ import com.finanzen.ui.components.SageButtonKind
 import com.finanzen.ui.components.SageTextField
 import com.finanzen.ui.components.ScreenList
 import com.finanzen.ui.components.SectionHeader
-import com.finanzen.ui.components.SelectorPill
+import com.finanzen.ui.components.SegmentedControl
 import com.finanzen.ui.components.SheetHeader
 import com.finanzen.ui.components.SwipeToArchive
 import com.finanzen.ui.components.accountTypeLabel
@@ -812,6 +812,8 @@ private fun AccountFormDialog(
     val interestValue = interest.replace(',', '.').toDoubleOrNull()
     val interestInvalid = interest.isNotBlank() && (interestValue == null || interestValue < 0)
     val creditInvalid = isCredit && (cutoffInvalid || dueInvalid || interestInvalid)
+    // Botón siempre activo: un botón gris no dice qué falta; al tocarlo se marca el campo.
+    var showErrors by remember { mutableStateOf(false) }
     // Elegir el tipo no cuenta como cambio: no es algo escrito (el aviso dice "lo que escribiste") y
     // al editar queda bloqueado. Antes, tocar "Crédito" y cerrar ya pedía descartar.
     val dirty = name != (existing?.name ?: "") ||
@@ -851,18 +853,16 @@ private fun AccountFormDialog(
                     enabled = false,
                 )
             } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    types.forEach { t ->
-                        SelectorPill(
-                            text = accountTypeLabel(t),
-                            selected = type == t,
-                            contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
-                            modifier = Modifier.weight(1f),
-                        ) { type = t }
-                    }
-                }
+                // Mismo control que Gasto/Ingreso/Transferencia del formulario de movimiento.
+                SegmentedControl(
+                    options = types,
+                    selected = type,
+                    onSelect = { type = it },
+                    label = { accountTypeLabel(it) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-            AccountNameField(name, { name = it }, nameTaken)
+            AccountNameField(name, { name = it }, nameTaken, missing = showErrors && name.isBlank())
             if (isCredit) {
                 MoneyField(limitMinor, { limitMinor = it }, currencyCode = baseCurrency, label = "Cupo total")
                 NumberField(cutoff, "Día de corte", "Ej.: 20", maxLen = 2, error = DAY_ERROR.takeIf { cutoffInvalid }) { cutoff = it }
@@ -879,6 +879,10 @@ private fun AccountFormDialog(
             SageButton(
                 text = if (isEditing) "Guardar cambios" else "Crear cuenta",
                 onClick = {
+                    if (name.isBlank() || nameTaken || creditInvalid) {
+                        showErrors = true
+                        return@SageButton
+                    }
                     onConfirm(
                         type,
                         name,
@@ -889,7 +893,6 @@ private fun AccountFormDialog(
                         if (isCredit) interestValue else null,
                     )
                 },
-                enabled = name.isNotBlank() && !nameTaken && !creditInvalid,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -897,13 +900,17 @@ private fun AccountFormDialog(
 }
 
 @Composable
-private fun AccountNameField(value: String, onChange: (String) -> Unit, nameTaken: Boolean) {
+private fun AccountNameField(value: String, onChange: (String) -> Unit, nameTaken: Boolean, missing: Boolean) {
     SageTextField(
         value = value,
         onValueChange = onChange,
         label = "Nombre",
         placeholder = "Ej.: Nequi, Bancolombia",
-        error = "Ya tienes una cuenta con ese nombre.".takeIf { nameTaken },
+        error = when {
+            nameTaken -> "Ya tienes una cuenta con ese nombre."
+            missing -> "Escribe un nombre."
+            else -> null
+        },
     )
 }
 

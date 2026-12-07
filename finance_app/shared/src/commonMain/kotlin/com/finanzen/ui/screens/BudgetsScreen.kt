@@ -42,6 +42,7 @@ import com.finanzen.ui.components.CategoryAvatar
 import com.finanzen.ui.components.ConfirmDialog
 import com.finanzen.ui.components.EmptyState
 import com.finanzen.ui.components.FabClearance
+import com.finanzen.ui.components.FieldError
 import com.finanzen.ui.components.FinanceCard
 import com.finanzen.ui.components.InlineNotice
 import com.finanzen.ui.components.LoadingState
@@ -267,6 +268,8 @@ private fun BudgetFormDialog(
 ) {
     var selected by remember { mutableStateOf(preselected ?: categories.first()) }
     var limitMinor by remember { mutableStateOf(preselected?.limitMinor ?: 0L) }
+    // Botón siempre activo: al tocarlo sin monto se dice qué falta, en vez de un botón gris mudo.
+    var showErrors by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var confirmRemove by remember { mutableStateOf(false) }
     if (confirmRemove && preselected != null) {
@@ -313,10 +316,10 @@ private fun BudgetFormDialog(
                 label = "Límite al mes",
                 modifier = Modifier.fillMaxWidth(),
             )
+            if (showErrors && limitMinor <= 0) FieldError("Escribe un límite mayor que 0.")
             SageButton(
                 "Guardar presupuesto",
-                onClick = { onConfirm(selected.categoryId, limitMinor) },
-                enabled = limitMinor > 0,
+                onClick = { if (limitMinor > 0) onConfirm(selected.categoryId, limitMinor) else showErrors = true },
                 modifier = Modifier.fillMaxWidth(),
             )
             if (preselected != null) {

@@ -68,6 +68,7 @@ import com.finanzen.ui.components.EmptyState
 import com.finanzen.ui.components.ExpandableSection
 import com.finanzen.ui.components.FabClearance
 import com.finanzen.ui.components.FadeSection
+import com.finanzen.ui.components.FieldError
 import com.finanzen.ui.components.FinanceCard
 import com.finanzen.ui.components.IconAvatar
 import com.finanzen.ui.components.MoneyField
@@ -424,6 +425,7 @@ private fun FundMovementsContent(
     var selectedId by remember { mutableStateOf(investments.first().id) }
     var action by remember { mutableStateOf(FundAction.Contribute) }
     var amountMinor by remember { mutableStateOf(0L) }
+    var showErrors by remember { mutableStateOf(false) }
     // Si la elegida se cerró/archivó mientras la hoja estaba abierta, cae a la primera.
     val investment = investments.firstOrNull { it.id == selectedId } ?: investments.first()
     // Cuenta de origen del aporte: solo de la moneda del fondo; arranca (y se reinicia al cambiar de fondo) en la del fondo.
@@ -473,6 +475,7 @@ private fun FundMovementsContent(
             label = label,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (showErrors && amountMinor <= 0 && action != FundAction.Close) FieldError("Escribe un monto mayor que 0.")
         if (action == FundAction.Close) {
             Text("Escribe 0 si ya lo retiraste todo.", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -480,8 +483,14 @@ private fun FundMovementsContent(
         FundTotalsRows(totals, amountMinor, currencyCode, showYield = action == FundAction.Close && (amountMinor > 0 || totals.withdrawnMinor > 0))
         SageButton(
             confirmLabel,
-            onClick = { onConfirm(investment.id, action, amountMinor, sourceAccount?.id ?: investment.accountId) },
-            enabled = action == FundAction.Close || amountMinor > 0,
+            // Siempre activo: sin monto, se marca el campo en vez de dejar un botón gris sin explicación.
+            onClick = {
+                if (action == FundAction.Close || amountMinor > 0) {
+                    onConfirm(investment.id, action, amountMinor, sourceAccount?.id ?: investment.accountId)
+                } else {
+                    showErrors = true
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
     }
