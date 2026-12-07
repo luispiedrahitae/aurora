@@ -443,3 +443,9 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   falta algo, al tocarlos se marca el campo ("Escribe un nombre.", "Escribe un límite mayor que 0.",
   "Escribe un monto mayor que 0."). Verificado el aspecto; el toque con el campo vacío no se probó en
   el celular para no arriesgar crear datos.
+- **T3, paleta de acentos 20 → 10 (2026-12-07):** quedan Terracota, Oliva, Musgo, Ámbar, Rosa
+  Polvo, Vinotinto, Ciruela, Malva, Petróleo y Azul Marino (dos filas de 5). Los retirados se mapean
+  al más parecido al leer el ajuste (`AccentPreset.fromKey`): Ocre→Ámbar, Siena y Terracota
+  Clara→Terracota, Oliva Oscuro→Oliva, Helecho→Musgo, Arcilla y Burdeos→Vinotinto, Rosa→Ciruela,
+  Azul Acero y Azul Pizarra→Azul Marino. Prueba nueva: `AccentPresetTest`. Con esto T3 queda
+  completa.
