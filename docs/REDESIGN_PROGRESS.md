@@ -472,3 +472,7 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   texto. Un solo `NestedScrollConnection` en AppNav provee `LocalFabExpanded`; las hojas no lo
   activan (van en su propia ventana). TalkBack sigue leyendo la etiqueta completa. Verificado en
   Movimientos.
+- **T4, hoja de "+ Fondo" con un solo selector (decisión 4), 2026-12-07:** Nuevo · Aportar · Retirar
+  · Cerrar en una sola fila (antes Nuevo fondo | Movimientos y, dentro, Aportar/Retirar/Cerrar). Cada
+  opción tiene su título ("Aportar a un fondo", "Retirar de un fondo", "Cerrar un fondo"). Fondo y
+  monto se conservan al cambiar entre Aportar, Retirar y Cerrar. Verificado en el celular.

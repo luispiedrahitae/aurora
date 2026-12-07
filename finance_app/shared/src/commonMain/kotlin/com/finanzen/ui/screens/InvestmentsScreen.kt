@@ -203,18 +203,19 @@ fun InvestmentsScreen(
         TransactionFormScreen(transactionId = null, investmentId = id, onDismiss = { editingId = null })
     }
     fundSheet?.let { tab ->
-        // Una sola hoja: la del formulario de fondo, que con fondos abiertos lleva las pestañas
-        // Nuevo fondo | Movimientos y cambia solo su contenido (sin cerrar y abrir otra hoja).
-        // Sin fondos abiertos la pestaña Movimientos no tendría nada: el formulario va solo.
+        // Una sola hoja: la del formulario de fondo, que con fondos abiertos lleva el selector
+        // Nuevo · Aportar · Retirar · Cerrar y cambia solo su contenido (sin cerrar y abrir otra hoja).
+        // Sin fondos abiertos no hay nada que mover: el formulario de fondo nuevo va solo.
         val host = if (open.isEmpty()) {
             null
         } else {
             FormSheetHost(
                 header = { FundSheetTabs(tab) { fundSheet = it } },
-                title = if (tab == FundSheetTab.Movements) "Mover dinero de un fondo" else null,
-                body = if (tab == FundSheetTab.Movements) {
+                title = tab.title,
+                body = tab.action?.let { action ->
                     {
                         FundMovementsContent(
+                            action = action,
                             investments = open,
                             accounts = accounts,
                             accountNameById = accountNameById,
@@ -233,8 +234,6 @@ fun InvestmentsScreen(
                             },
                         )
                     }
-                } else {
-                    null
                 },
             )
         }
@@ -353,7 +352,7 @@ fun InvestmentsScreen(
             }
         }
         // Mismo botón que en Suscripciones y Movimientos. Sin fondos abiertos crea uno directo; con
-        // fondos abre la hoja con las pestañas Nuevo Fondo | Movimientos (Nuevo Fondo primero).
+        // fondos abre la hoja con el selector Nuevo · Aportar · Retirar · Cerrar (en Nuevo).
         AddFab(
             label = if (open.isEmpty()) "Nuevo fondo" else "Nuevo fondo, aportar, retirar o cerrar",
             text = "Fondo",
@@ -390,32 +389,34 @@ private fun ArchivedInvestmentItem(investment: Investment, accountName: String, 
 
 private enum class FundAction { Contribute, Withdraw, Close }
 
-private fun fundActionLabel(action: FundAction): String = when (action) {
-    FundAction.Contribute -> "Aportar"
-    FundAction.Withdraw -> "Retirar"
-    FundAction.Close -> "Cerrar"
+/** Un solo selector en la hoja del +: crear un fondo o mover dinero de uno (antes eran dos niveles:
+ * Nuevo fondo | Movimientos y, dentro, Aportar/Retirar/Cerrar). [action] es null en Nuevo. */
+private enum class FundSheetTab(val label: String, val action: FundAction?, val title: String?) {
+    // Nuevo usa el título del propio formulario ("Nuevo fondo").
+    NewFund("Nuevo", null, null),
+    Contribute("Aportar", FundAction.Contribute, "Aportar a un fondo"),
+    Withdraw("Retirar", FundAction.Withdraw, "Retirar de un fondo"),
+    Close("Cerrar", FundAction.Close, "Cerrar un fondo"),
 }
 
-private enum class FundSheetTab { NewFund, Movements }
-
-/** Pestañas de la hoja del +, con las mismas pastillas que Aportar/Retirar/Cerrar. */
 @Composable
 private fun FundSheetTabs(selected: FundSheetTab, onSelect: (FundSheetTab) -> Unit) {
     SegmentedControl(
         options = FundSheetTab.entries.toList(),
         selected = selected,
         onSelect = { if (it != selected) onSelect(it) },
-        label = { if (it == FundSheetTab.NewFund) "Nuevo fondo" else "Movimientos" },
+        label = { it.label },
     )
 }
 
 /**
- * Pestaña Movimientos de la hoja del + (dentro de la hoja del formulario de fondo): elige inversión abierta, acción y monto. Aportar y Retirar piden un
+ * Aportar, Retirar o Cerrar en la hoja del + (dentro de la hoja del formulario de fondo): elige fondo abierto y monto. Aportar y Retirar piden un
  * monto > 0 y no cierran nada. Cerrar pide el retiro final (0 si ya se retiró todo) y muestra en vivo
  * el rendimiento resultante: (retirado acumulado + final) − aportado.
  */
 @Composable
 private fun FundMovementsContent(
+    action: FundAction,
     investments: List<Investment>,
     accounts: List<Account>,
     accountNameById: Map<Long, String>,
@@ -423,7 +424,6 @@ private fun FundMovementsContent(
     onConfirm: (investmentId: Long, action: FundAction, amountMinor: Long, accountId: Long?) -> Unit,
 ) {
     var selectedId by remember { mutableStateOf(investments.first().id) }
-    var action by remember { mutableStateOf(FundAction.Contribute) }
     var amountMinor by remember { mutableStateOf(0L) }
     var showErrors by remember { mutableStateOf(false) }
     // Si la elegida se cerró/archivó mientras la hoja estaba abierta, cae a la primera.
@@ -442,13 +442,6 @@ private fun FundMovementsContent(
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Mismas pastillas que Gasto/Ingreso/Transferencia en TransactionFormScreen.
-        SegmentedControl(
-            options = FundAction.entries.toList(),
-            selected = action,
-            onSelect = { action = it },
-            label = ::fundActionLabel,
-        )
         PickerField(
             label = "Fondo",
             options = investments,
