@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -103,8 +104,8 @@ private fun ButtonContent(text: String, icon: Painter?) {
 
 /**
  * Botón flotante de captura rápida: pastilla de 56 dp de alto con "+" y, si se da [text], el texto
- * corto de lo que crea ("Fondo", "Movimiento"); sin [text] queda el círculo solo con "+". [label] es
- * siempre la descripción accesible completa ("Nuevo fondo, aportar, retirar o cerrar").
+ * corto de lo que crea ("Fondo", "Movimiento") en la fuente de títulos (`titleSection`); sin [text]
+ * queda el círculo solo con "+". [label] es siempre la descripción accesible completa.
  */
 @Composable
 fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null) {
@@ -122,13 +123,14 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, te
         }
         Row(
             modifier = Modifier
-                .padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)
+                .height(56.dp)
+                .padding(start = 16.dp, end = 20.dp)
                 .clearAndSetSemantics { contentDescription = label },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(LucideIcons.Plus, null, modifier = Modifier.size(24.dp))
-            Text(text, style = LocalSageType.current.label)
+            Text(text, style = LocalSageType.current.titleSection)
         }
     }
 }
