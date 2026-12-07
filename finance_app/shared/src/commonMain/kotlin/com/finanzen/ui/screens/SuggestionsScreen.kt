@@ -33,7 +33,7 @@ fun SuggestionsScreen(onBack: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("¿Algo que mejorar?", style = LocalSageType.current.titleSection)
                     Text(
-                        "Sage la hace una sola persona. Cada idea, duda o error que reportes se lee.",
+                        "Sage la hace una sola persona y se lee cada mensaje.",
                         style = LocalSageType.current.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -44,7 +44,7 @@ fun SuggestionsScreen(onBack: () -> Unit) {
                 title = "Desarrollador",
                 body = "Hecha por Luis Piedrahita. Escribe a $CONTACT_EMAIL.",
             )
-            TitledSection("Para que sea útil") {
+            TitledSection("Para ayudar mejor, cuenta:") {
                 listOf(
                     "Qué intentabas hacer y en qué pantalla.",
                     "Qué esperabas que pasara y qué pasó.",

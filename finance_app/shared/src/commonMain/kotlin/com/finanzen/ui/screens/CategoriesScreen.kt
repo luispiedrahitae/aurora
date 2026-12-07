@@ -117,7 +117,7 @@ fun CategoriesScreen(
                                 value = name,
                                 onValueChange = { name = it },
                                 label = "Nombre",
-                                placeholder = if (kind == EXPENSE) "Ej.: Regalos" else "Ej.: Arriendo recibido",
+                                placeholder = if (kind == EXPENSE) "Ej.: Mascotas" else "Ej.: Arriendo recibido",
                                 modifier = Modifier.weight(1f),
                             )
                             SageButton(
@@ -138,8 +138,8 @@ fun CategoriesScreen(
                     if (userParents.isEmpty()) {
                         EmptyState(
                             icon = LucideIcons.Tag,
-                            title = if (kind == EXPENSE) "Sin categorías de gasto" else "Sin categorías de ingreso",
-                            subtitle = "Créala arriba para poder clasificar tus movimientos.",
+                            title = if (kind == EXPENSE) "Aún no tienes categorías de gasto" else "Sin categorías de ingreso",
+                            subtitle = "Crea una para ordenar tus movimientos.",
                         )
                     } else {
                         GroupCard {
@@ -162,7 +162,7 @@ fun CategoriesScreen(
             }
             if (systemParents.isNotEmpty()) {
                 item {
-                    TitledSection("Del sistema") {
+                    TitledSection("De la app") {
                         GroupCard {
                             systemParents.forEachIndexed { index, cat ->
                                 if (index > 0) RowDivider()
@@ -258,7 +258,7 @@ private fun nameError(name: String, siblings: List<Category>): String? {
     val trimmed = name.trim()
     return when {
         trimmed.isEmpty() -> null
-        RESERVED_CATEGORY_NAMES.any { it.equals(trimmed, ignoreCase = true) } -> "Ese nombre lo usa Sage para una categoría del sistema."
+        RESERVED_CATEGORY_NAMES.any { it.equals(trimmed, ignoreCase = true) } -> "Ese nombre ya lo usa la app. Prueba otro."
         siblings.any { it.name.trim().equals(trimmed, ignoreCase = true) } -> "Ya existe una categoría con ese nombre."
         else -> null
     }

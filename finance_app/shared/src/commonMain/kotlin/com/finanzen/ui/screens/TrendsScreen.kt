@@ -70,7 +70,7 @@ fun TrendsScreen(onBack: () -> Unit, vm: TrendsViewModel = koinViewModel(), demo
     val noMovements by demoVm.canLoad.collectAsState()
     val loadingDemo by demoVm.loading.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        SubScreenHeader("Tendencias de gasto", onBack = onBack)
+        SubScreenHeader("Tendencias", onBack = onBack)
         // Selector fijo bajo el título, a la misma altura que en Resumen.
         MonthSelector(
             label = formatMesAnio(month),
@@ -106,7 +106,7 @@ internal fun DemoDataEmptyState(
     onLoad: () -> Unit,
     modifier: Modifier = Modifier,
     icon: Painter = LucideIcons.PieChart,
-    subtitle: String = "Registra tus gastos para ver sus tendencias, o carga datos de ejemplo para explorar la app.",
+    subtitle: String = "Registra algunos gastos para ver tus tendencias, o prueba con datos de ejemplo.",
 ) {
     var confirm by remember { mutableStateOf(false) }
     EmptyState(
@@ -188,7 +188,7 @@ private fun SplitCard(data: TrendsData) {
     val recurringColor = finance.chart[2]
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Recurrentes y puntuales", style = LocalSageType.current.titleCard)
+            Text("Fijos y del día a día", style = LocalSageType.current.titleCard)
             if (split.totalMinor == 0L) {
                 Caption("Sin gastos en este mes.")
                 return@Column
@@ -242,7 +242,7 @@ private fun CategoriesCard(data: TrendsData) {
     val maxAmount = data.categories.maxOf { it.amountMinor }.coerceAtLeast(1).toFloat()
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("En qué se va", style = LocalSageType.current.titleCard)
+            Text("En qué se te va", style = LocalSageType.current.titleCard)
             data.categories.forEach { c ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(c.name, Modifier.width(CATEGORY_LABEL_WIDTH.dp), style = LocalSageType.current.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

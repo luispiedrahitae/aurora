@@ -66,12 +66,12 @@ fun SettingsScreen(
                     label = { it.label },
                 )
                 Text(
-                    "Automático sigue el modo claro u oscuro del teléfono.",
+                    "Automático usa el mismo tema que tu celular.",
                     style = LocalSageType.current.caption,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            TitledSection("Color de acento") {
+            TitledSection("Color principal") {
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
@@ -96,8 +96,8 @@ fun SettingsScreen(
             TitledSection("Animaciones") {
                 GroupCard {
                     SwitchRow(
-                        title = "Reducir animaciones",
-                        subtitle = "Sustituye las animaciones por cambios instantáneos.",
+                        title = "Menos animaciones",
+                        subtitle = "Los cambios de pantalla son instantáneos.",
                         checked = reduceMotion,
                         onCheckedChange = vm::setReduceMotion,
                     )

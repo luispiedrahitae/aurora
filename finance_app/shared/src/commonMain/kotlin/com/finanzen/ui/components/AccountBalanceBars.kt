@@ -20,7 +20,7 @@ import com.finanzen.viewmodel.AccountBar
 import kotlin.math.abs
 
 /**
- * "Saldos por cuenta": nombre + saldo por fila, con una barra delgada debajo dimensionada al %
+ * "Tus cuentas": nombre + saldo por fila, con una barra delgada debajo dimensionada al %
  * del saldo (en valor absoluto) frente a la cuenta con mayor saldo — igual que `Sage.dc.html`
  * (lista vertical con barra de progreso, sin avatares ni scroll horizontal).
  */
@@ -31,7 +31,7 @@ fun AccountBalanceBars(accounts: List<AccountBar>, currency: String, modifier: M
     val spacing = LocalSpacing.current
     val maxAbs = accounts.maxOf { abs(it.balanceMinor) }.coerceAtLeast(1L)
 
-    FinanceCard(modifier = modifier.semantics { contentDescription = "Saldos por cuenta" }) {
+    FinanceCard(modifier = modifier.semantics { contentDescription = "Tus cuentas" }) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.md)) {
             accounts.forEach { acc ->
                 val fraction = (abs(acc.balanceMinor).toFloat() / maxAbs.toFloat()).coerceIn(0f, 1f)

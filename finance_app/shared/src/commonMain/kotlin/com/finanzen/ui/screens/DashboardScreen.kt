@@ -93,7 +93,7 @@ fun DashboardScreen(
     val dateLocale = LocalDateLocale.current
     // Columna única de tarjetas planas a todo el ancho (Sage.dc.html: nada de grid bento de 2
     // columnas salvo el par Ingresos/Gastos, que es una fila explícita). Todo salvo el hero y
-    // "Saldos por cuenta" está acotado al periodo seleccionado (chip Mes/Año arriba a la derecha
+    // "Tus cuentas" está acotado al periodo seleccionado (chip Mes/Año arriba a la derecha
     // del título + selector debajo).
     Column(Modifier.fillMaxSize()) {
         MainTabHeader(
@@ -192,7 +192,7 @@ fun DashboardScreen(
                 if (data.accounts.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            SectionHeader("Saldos por cuenta")
+                            SectionHeader("Tus cuentas")
                             AccountBalanceBars(data.accounts, data.currency, modifier = Modifier.fillMaxWidth())
                         }
                     }
@@ -206,7 +206,7 @@ fun DashboardScreen(
                             PeriodMode.YEAR -> if (year == today.year) today.month.number - 1 else null
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            SectionHeader("Ingresos vs gastos")
+                            SectionHeader("Ingresos y gastos")
                             IncomeExpenseBarChart(
                                 data.incomeExpenseTrend,
                                 data.currency,
@@ -231,7 +231,7 @@ fun DashboardScreen(
                 if (data.frequent.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            SectionHeader("Gastos más frecuentes")
+                            SectionHeader("Lo que más repites")
                             TopFrequentExpensesList(data.frequent, modifier = Modifier.fillMaxWidth())
                         }
                     }
@@ -271,7 +271,7 @@ private fun BalanceHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Overline("Saldo total")
+                Overline("Tu saldo")
                 IconButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     onToggleHidden()

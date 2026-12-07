@@ -91,7 +91,7 @@ fun BackupScreen(
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         SwitchRow(
-                            title = "Cifrar con contraseña",
+                            title = "Proteger con contraseña",
                             subtitle = if (encrypt) {
                                 "Sin la contraseña nadie podrá abrir la copia, ni tú: guárdala en un lugar seguro."
                             } else {
@@ -122,14 +122,14 @@ fun BackupScreen(
                             SageTextField(
                                 value = confirmPass,
                                 onValueChange = { confirmPass = it },
-                                label = "Repetir contraseña",
+                                label = "Escríbela otra vez",
                                 error = if (confirmPass.isNotEmpty() && passMismatch) "Las contraseñas no coinciden." else null,
                                 visualTransformation = transformation,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                             )
                         }
                         SageButton(
-                            text = "Crear copia",
+                            text = "Guardar copia",
                             onClick = { vm.export(encrypt, exportPass) },
                             modifier = Modifier.fillMaxWidth(),
                             icon = LucideIcons.Download,
@@ -153,12 +153,12 @@ fun BackupScreen(
                         SageTextField(
                             value = importPass,
                             onValueChange = { importPass = it },
-                            label = "Contraseña (si la tiene)",
+                            label = "Contraseña de la copia (si tiene)",
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         )
                         SageButton(
-                            text = "Elegir archivo y restaurar",
+                            text = "Elegir copia",
                             onClick = openPicker,
                             modifier = Modifier.fillMaxWidth(),
                             kind = SageButtonKind.Secondary,

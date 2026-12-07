@@ -111,7 +111,7 @@ fun ReportsScreen(
                 onClick = vm::exportPeriodSummaryPdf,
             )
             Text(
-                "Los archivos se guardan en la carpeta Descargas del dispositivo. Sage no los envía a ningún lado.",
+                "Se guardan en Descargas. No salen de tu celular.",
                 style = LocalSageType.current.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

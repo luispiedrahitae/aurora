@@ -407,3 +407,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   hasta escribir el monto de cierre), Simulación, Calendario y Reportes. Tono impersonal y términos
   de bancos (E.A., Conservador/Moderado/Agresivo). Falta: Inicio/Resumen, Tendencias, Categorías y
   Ajustes.
+- **T2 (textos), segundo bloque, 2026-12-07:** Inicio, Tendencias, Reportes, Categorías,
+  Apariencia, Moneda, Notificaciones ("Recordatorios", en impersonal: "Se avisa…"), Seguridad,
+  Copia de seguridad y Acerca de. Con esto T2 queda aplicada salvo los cambios que dependen de
+  layout (estado de la meta de ahorro, "% vs año" en dinero, nombres de moneda en español), que
+  pasan a T3/T4.

@@ -48,8 +48,8 @@ fun SecuritySettingsScreen(
 
     if (confirmDisable) {
         ConfirmDialog(
-            title = "¿Desactivar el bloqueo con PIN?",
-            body = "Cualquiera con acceso a este dispositivo podrá abrir la app y ver tus finanzas.",
+            title = "¿Quitar el PIN?",
+            body = "Cualquiera con tu celular podrá ver tus finanzas.",
             confirmLabel = "Desactivar",
             onConfirm = {
                 vm.disableLock()
@@ -87,7 +87,7 @@ fun SecuritySettingsScreen(
                             if (lockOn.value) {
                                 SageButton("Cambiar PIN", { showSetup = true }, Modifier.weight(1f), kind = SageButtonKind.Secondary)
                             }
-                            SageButton("Ver el bloqueo", { showPreview = true }, Modifier.weight(1f), kind = SageButtonKind.Secondary)
+                            SageButton("Ver cómo se ve", { showPreview = true }, Modifier.weight(1f), kind = SageButtonKind.Secondary)
                         }
                     }
                 }
@@ -160,7 +160,7 @@ private fun PinSetupCard(
                     error = null
                 },
                 label = if (requireCurrent) "PIN nuevo" else "PIN",
-                help = "De 4 a 8 dígitos. Lo necesitarás para abrir la app.",
+                help = "Entre 4 y 8 números.",
                 error = error.takeIf { it == SHORT_PIN },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = pinKeyboard,
@@ -217,4 +217,4 @@ private const val MIN_PIN = 4
 private const val MAX_PIN = 8
 private const val SAVED_FEEDBACK_MS = 150L
 private const val SHORT_PIN = "El PIN debe tener al menos 4 dígitos."
-private const val PIN_MISMATCH = "Los PIN no coinciden."
+private const val PIN_MISMATCH = "Los PIN no son iguales."

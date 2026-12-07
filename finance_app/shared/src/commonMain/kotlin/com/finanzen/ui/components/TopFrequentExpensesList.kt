@@ -28,7 +28,7 @@ import com.finanzen.viewmodel.FrequentExpense
 fun TopFrequentExpensesList(items: List<FrequentExpense>, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
 
-    FinanceCard(modifier = modifier.semantics { contentDescription = "Gastos más frecuentes" }) {
+    FinanceCard(modifier = modifier.semantics { contentDescription = "Lo que más repites" }) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items.forEach { item ->
                 Row(

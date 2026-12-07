@@ -70,7 +70,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Etiqueta pequeña en mayúsculas sobre una cifra o un grupo ("SALDO TOTAL", "HOY · 16 NOV"). */
+/** Etiqueta pequeña en mayúsculas sobre una cifra o un grupo ("Tu saldo", "HOY · 16 NOV"). */
 @Composable
 fun Overline(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
     Text(text.uppercase(), modifier = modifier, style = LocalSageType.current.overline, color = color)

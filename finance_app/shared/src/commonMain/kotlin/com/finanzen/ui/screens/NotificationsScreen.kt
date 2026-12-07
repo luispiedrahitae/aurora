@@ -49,18 +49,18 @@ fun NotificationsScreen(
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader(title = "Notificaciones", onBack = onBack)
         ScreenColumn {
-            TitledSection("Avisos") {
+            TitledSection("Recordatorios") {
                 GroupCard {
                     SwitchRow(
                         title = "Corte y pago de tarjetas",
-                        subtitle = "Recuérdame el día de corte y de pago de mis tarjetas de crédito.",
+                        subtitle = "Se avisa el día de corte y el de pago.",
                         checked = cardNotif,
                         onCheckedChange = vm::setCardNotifications,
                     )
                     RowDivider()
                     SwitchRow(
-                        title = "Presupuesto alcanzado",
-                        subtitle = "Avísame cuando un gasto alcance el límite de una categoría.",
+                        title = "Límite de presupuesto",
+                        subtitle = "Se avisa cuando una categoría llega a su límite.",
                         checked = budgetNotif,
                         onCheckedChange = vm::setBudgetNotifications,
                     )
@@ -69,7 +69,7 @@ fun NotificationsScreen(
             TitledSection("Suscripciones") {
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Recordar antes del cobro", style = LocalSageType.current.titleCard)
+                        Text("Avisar antes del cobro", style = LocalSageType.current.titleCard)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedIconButton(
                                 onClick = { vm.setRemindDaysBefore(remindDays - 1) },
@@ -98,7 +98,7 @@ fun NotificationsScreen(
                     }
                 }
             }
-            InlineNotice("Si el teléfono tiene las notificaciones de Sage apagadas, actívalas en los ajustes del sistema.")
+            InlineNotice("¿No llegan? Revisa que las notificaciones de Sage estén activas en los ajustes del celular.")
         }
     }
 }

@@ -104,7 +104,7 @@ fun LockScreen(vm: SecurityViewModel) {
 }
 
 /**
- * Vista previa del bloqueo (Seguridad › "Ver el bloqueo"): mismo aspecto que [LockScreen] sin
+ * Vista previa del bloqueo (Seguridad › "Ver cómo se ve"): mismo aspecto que [LockScreen] sin
  * verificar nada contra el PIN real, para que el usuario vea el flujo sin gastar un intento.
  */
 @Composable

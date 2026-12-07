@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * Preferencia "Reducir animaciones" (Ajustes › Apariencia), provista por [FinanZenTheme]. Cuando
+ * Preferencia "Menos animaciones" (Ajustes › Apariencia), provista por [FinanZenTheme]. Cuando
  * está activa, las animaciones decorativas colapsan a un cambio instantáneo ([snap]).
  *
  * ponytail: flag manual en Ajustes; leer la preferencia del SO (ANIMATOR_DURATION_SCALE en Android,

@@ -61,7 +61,7 @@ fun AboutScreen(onBack: () -> Unit) {
             InfoCard(
                 icon = LucideIcons.Shield,
                 title = "Privacidad",
-                body = "Tus datos viven solo en este dispositivo. No hay servidores, cuentas ni telemetría.",
+                body = "Tus datos se quedan en tu celular. Sin servidores, sin cuentas, sin rastreo.",
             )
             InfoCard(
                 icon = LucideIcons.Lock,

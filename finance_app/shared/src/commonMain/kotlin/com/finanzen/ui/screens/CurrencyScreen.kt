@@ -62,7 +62,7 @@ fun CurrencyScreen(
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader(title = "Moneda", onBack = onBack)
         ScreenColumn {
-            TitledSection("Moneda de la app") {
+            TitledSection("Tu moneda") {
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Overline("Frecuentes")
@@ -85,7 +85,7 @@ fun CurrencyScreen(
                             selected = null,
                             optionLabel = { "${it.code} · ${it.name} (${it.symbol})" },
                             onSelect = { choose(it.code) },
-                            placeholder = "Buscar entre todas las monedas",
+                            placeholder = "Buscar otra moneda",
                             searchable = true,
                             searchPredicate = { c, q -> c.code.contains(q, ignoreCase = true) || c.name.contains(q, ignoreCase = true) },
                         )
@@ -102,7 +102,7 @@ fun CurrencyScreen(
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            "Dónde va el símbolo en los montos de toda la app.",
+                            "Dónde va el símbolo en los montos.",
                             style = LocalSageType.current.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
