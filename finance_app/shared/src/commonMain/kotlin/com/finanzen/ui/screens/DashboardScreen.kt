@@ -62,6 +62,7 @@ import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.ui.theme.MASKED_AMOUNT
+import com.finanzen.ui.theme.MoneyFormat
 import com.finanzen.ui.theme.motionTween
 import com.finanzen.viewmodel.DashboardViewModel
 import com.finanzen.viewmodel.SettingsViewModel
@@ -160,6 +161,7 @@ fun DashboardScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             masked = hideAmounts,
                             delta = kpiDelta(data.periodIncomeMinor, data.prevPeriodIncomeMinor, prevLabel, upIsGood = true),
+                            currency = data.currency,
                         )
                         KpiTile(
                             "Gastos",
@@ -168,6 +170,7 @@ fun DashboardScreen(
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                             masked = hideAmounts,
                             delta = kpiDelta(data.periodExpenseMinor, data.prevPeriodExpenseMinor, prevLabel, upIsGood = false),
+                            currency = data.currency,
                         )
                     }
                 }
@@ -313,6 +316,7 @@ private fun KpiTile(
     masked: Boolean = false,
     delta: KpiDelta? = null,
     caption: String? = null,
+    currency: String = "",
 ) {
     val finance = LocalFinanceColors.current
     FinanceCard(modifier = modifier) {
@@ -326,7 +330,7 @@ private fun KpiTile(
             )
             delta?.let {
                 SageBadge(
-                    "${if (it.pct >= 0) "+" else ""}${it.pct} % vs ${it.vsLabel}",
+                    deltaText(it, LocalMoneyFormat.current, currency),
                     tone = if (it.isGood) BadgeTone.Income else BadgeTone.Expense,
                     icon = if (it.pct >= 0) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
                 )
@@ -336,6 +340,14 @@ private fun KpiTile(
             }
         }
     }
+}
+
+/** "+12 % vs 2025"; si pasa de ±100 %, en dinero: "$X más que en 2025" / "$X menos que en 2025". */
+internal fun deltaText(delta: KpiDelta, fmt: MoneyFormat, currency: String): String = if (delta.showInMoney) {
+    val amount = fmt.format(kotlin.math.abs(delta.diffMinor), currency)
+    "$amount ${if (delta.diffMinor >= 0) "más" else "menos"} que en ${delta.vsLabel}"
+} else {
+    "${if (delta.pct >= 0) "+" else ""}${delta.pct} % vs ${delta.vsLabel}"
 }
 
 /** Las cifras de los KPI van a 20 (no 24) para que dos quepan lado a lado en un teléfono. */

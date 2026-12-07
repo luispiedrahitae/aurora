@@ -170,12 +170,18 @@ fun signedAmountAndColor(kind: String, amountMinor: Long, finance: FinanceColors
 
 /** Variación relativa de un KPI frente al período anterior ("+12% vs 2025"). [isGood] decide el
  * color semántico: subir es bueno en ingresos y malo en gastos. */
-data class KpiDelta(val pct: Int, val isGood: Boolean, val vsLabel: String)
+data class KpiDelta(val pct: Int, val isGood: Boolean, val vsLabel: String, val diffMinor: Long = 0L) {
+    /** Más de ±100 % ("+550 %") no dice nada: ahí la diferencia se cuenta en dinero. */
+    val showInMoney: Boolean get() = pct > MAX_PCT_DELTA || pct < -MAX_PCT_DELTA
+}
+
+/** Por encima de este % la comparación se muestra en dinero ("$X más que en 2025"). */
+const val MAX_PCT_DELTA = 100
 
 /** Delta porcentual [current] vs [previous]; null sin base de comparación (período anterior en 0). */
 fun kpiDelta(current: Long, previous: Long, vsLabel: String, upIsGood: Boolean): KpiDelta? {
     if (previous <= 0L) return null
     val pct = ((current - previous) * 100.0 / previous).roundToInt()
     val isGood = if (pct >= 0) upIsGood else !upIsGood
-    return KpiDelta(pct = pct, isGood = isGood, vsLabel = vsLabel)
+    return KpiDelta(pct = pct, isGood = isGood, vsLabel = vsLabel, diffMinor = current - previous)
 }

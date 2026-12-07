@@ -114,7 +114,12 @@ fun SavingsRateGauge(savingsRate: Float, goalPct: Long, onGoalChange: (Long) -> 
                 )
                 // Nombra el número del anillo: sin esto había dos porcentajes y solo uno con etiqueta.
                 Text(
-                    "Tu ahorro actual: $pctLabel",
+                    // Un estado que se entiende sin leer el anillo (antes "Tu ahorro actual: -165%").
+                    when {
+                        savingsRate < 0f -> "Gastaste más de lo que ganaste"
+                        pctInt >= goalPct -> "Cumpliste tu meta: ahorras $pctLabel"
+                        else -> "Vas en $pctLabel"
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -476,3 +476,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   · Cerrar en una sola fila (antes Nuevo fondo | Movimientos y, dentro, Aportar/Retirar/Cerrar). Cada
   opción tiene su título ("Aportar a un fondo", "Retirar de un fondo", "Cerrar un fondo"). Fondo y
   monto se conservan al cambiar entre Aportar, Retirar y Cerrar. Verificado en el celular.
+- **T4, meta de ahorro y comparación con el año anterior (2026-12-07):** el anillo dice "Vas en X %",
+  "Cumpliste tu meta: ahorras X %" o "Gastaste más de lo que ganaste" (antes "Tu ahorro actual:
+  -165%"). La comparación de Ingresos/Gastos pasa a dinero cuando supera ±100 % ("$X más que en
+  2025"); con montos ocultos no filtra la cifra. Prueba `KpiDeltaTextTest` (3). Build verde e
+  instalado; **falta verla en el celular** (el recorrido automático no encontró los textos).
