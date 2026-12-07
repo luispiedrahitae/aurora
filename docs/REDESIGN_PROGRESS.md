@@ -489,3 +489,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   "Abrir ajustes", que en Android abre los ajustes de notificaciones de la app
   (`rememberOpenNotificationSettings`, expect/actual; null en escritorio e iOS, donde no aparece).
   Build verde; falta verlo en el celular (adb quedó sin autorización).
+- **T4, Categorías con "+ Categoría" (2026-12-07):** el formulario fijo de arriba pasa a un botón
+  flotante "+ Categoría" que abre el mismo diálogo de nombre que "+ Subcategoría" y "Renombrar"
+  (decisión mía: más coherente en esta pantalla que abrir otra hoja). Textos de la revisión: candado
+  en lugar del chip "Fija", "La app las usa… No se pueden cambiar.", vacío de ingresos y aviso de
+  borrado más corto. Build verde; falta verlo en el celular.

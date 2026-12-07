@@ -35,13 +35,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.finanzen.data.RESERVED_CATEGORY_NAMES
 import com.finanzen.db.Category
+import com.finanzen.ui.components.AddFab
 import com.finanzen.ui.components.ConfirmDialog
 import com.finanzen.ui.components.EmptyState
-import com.finanzen.ui.components.FieldError
-import com.finanzen.ui.components.FinanceCard
+import com.finanzen.ui.components.FabClearance
 import com.finanzen.ui.components.GroupCard
 import com.finanzen.ui.components.RowDivider
-import com.finanzen.ui.components.SageBadge
 import com.finanzen.ui.components.SageButton
 import com.finanzen.ui.components.SageButtonKind
 import com.finanzen.ui.components.SageChip
@@ -65,6 +64,7 @@ private const val INCOME = "INCOME"
 private sealed interface CategoryEdit {
     data class Rename(val category: Category) : CategoryEdit
     data class AddSub(val parent: Category) : CategoryEdit
+    data class AddTop(val kind: String) : CategoryEdit
 }
 
 @Composable
@@ -74,7 +74,6 @@ fun CategoriesScreen(
 ) {
     val categories by vm.categories.collectAsState()
     var kind by remember { mutableStateOf(EXPENSE) }
-    var name by remember { mutableStateOf("") }
     var expandedId by remember { mutableStateOf<Long?>(null) }
     var pendingDelete by remember { mutableStateOf<Category?>(null) }
     var edit by remember { mutableStateOf<CategoryEdit?>(null) }
@@ -83,7 +82,6 @@ fun CategoriesScreen(
     val userParents = parents.filter { it.kind == kind && it.name !in RESERVED_CATEGORY_NAMES }
     val systemParents = parents.filter { it.kind == kind && it.name in RESERVED_CATEGORY_NAMES }
     val countFor: (String) -> Int = { k -> parents.count { it.kind == k && it.name !in RESERVED_CATEGORY_NAMES } }
-    val nameError = nameError(name, categories.filter { it.kind == kind && it.parentId == null })
 
     CategoryDialogs(
         categories = categories,
@@ -94,97 +92,85 @@ fun CategoriesScreen(
         onEditDone = { edit = null },
     )
 
-    Column(Modifier.fillMaxSize()) {
-        SubScreenHeader(title = "Categorías", onBack = onBack)
-        ScreenList {
-            item {
-                SegmentedControl(
-                    options = listOf(EXPENSE, INCOME),
-                    selected = kind,
-                    onSelect = {
-                        kind = it
-                        expandedId = null
-                    },
-                    label = { if (it == EXPENSE) "Gastos · ${countFor(EXPENSE)}" else "Ingresos · ${countFor(INCOME)}" },
-                )
-            }
-            item {
-                FinanceCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(if (kind == EXPENSE) "Nueva categoría de gasto" else "Nueva categoría de ingreso", style = LocalSageType.current.titleCard)
-                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SageTextField(
-                                value = name,
-                                onValueChange = { name = it },
-                                label = "Nombre",
-                                placeholder = if (kind == EXPENSE) "Ej.: Mascotas" else "Ej.: Arriendo recibido",
-                                modifier = Modifier.weight(1f),
-                            )
-                            SageButton(
-                                "Agregar",
-                                onClick = {
-                                    vm.add(name, kind, parentId = null)
-                                    name = ""
-                                },
-                                enabled = name.isNotBlank() && nameError == null,
-                            )
-                        }
-                        nameError?.let { FieldError(it) }
-                    }
-                }
-            }
-            item {
-                TitledSection("Tus categorías") {
-                    if (userParents.isEmpty()) {
-                        EmptyState(
-                            icon = LucideIcons.Tag,
-                            title = if (kind == EXPENSE) "Aún no tienes categorías de gasto" else "Sin categorías de ingreso",
-                            subtitle = "Crea una para ordenar tus movimientos.",
-                        )
-                    } else {
-                        GroupCard {
-                            userParents.forEachIndexed { index, parent ->
-                                if (index > 0) RowDivider()
-                                val children = categories.filter { it.parentId == parent.id }.sortedBy { it.name.lowercase() }
-                                CategoryRow(
-                                    parent = parent,
-                                    children = children,
-                                    expanded = expandedId == parent.id,
-                                    onToggle = { expandedId = if (expandedId == parent.id) null else parent.id },
-                                    onAddSub = { edit = CategoryEdit.AddSub(parent) },
-                                    onRename = { edit = CategoryEdit.Rename(parent) },
-                                    onDelete = { pendingDelete = it },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            if (systemParents.isNotEmpty()) {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            SubScreenHeader(title = "Categorías", onBack = onBack)
+            ScreenList(bottomPadding = FabClearance) {
                 item {
-                    TitledSection("De la app") {
-                        GroupCard {
-                            systemParents.forEachIndexed { index, cat ->
-                                if (index > 0) RowDivider()
-                                Row(
-                                    Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Text(cat.name, style = LocalSageType.current.titleCard, modifier = Modifier.weight(1f))
-                                    SageBadge("Fija")
+                    SegmentedControl(
+                        options = listOf(EXPENSE, INCOME),
+                        selected = kind,
+                        onSelect = {
+                            kind = it
+                            expandedId = null
+                        },
+                        label = { if (it == EXPENSE) "Gastos · ${countFor(EXPENSE)}" else "Ingresos · ${countFor(INCOME)}" },
+                    )
+                }
+                item {
+                    TitledSection("Tus categorías") {
+                        if (userParents.isEmpty()) {
+                            EmptyState(
+                                icon = LucideIcons.Tag,
+                                title = if (kind == EXPENSE) "Aún no tienes categorías de gasto" else "Aún no tienes categorías de ingreso",
+                                subtitle = "Crea una para ordenar tus movimientos.",
+                            )
+                        } else {
+                            GroupCard {
+                                userParents.forEachIndexed { index, parent ->
+                                    if (index > 0) RowDivider()
+                                    val children = categories.filter { it.parentId == parent.id }.sortedBy { it.name.lowercase() }
+                                    CategoryRow(
+                                        parent = parent,
+                                        children = children,
+                                        expanded = expandedId == parent.id,
+                                        onToggle = { expandedId = if (expandedId == parent.id) null else parent.id },
+                                        onAddSub = { edit = CategoryEdit.AddSub(parent) },
+                                        onRename = { edit = CategoryEdit.Rename(parent) },
+                                        onDelete = { pendingDelete = it },
+                                    )
                                 }
                             }
                         }
-                        Text(
-                            "Sage las usa para transferencias, ajustes, cobros automáticos y aportes a fondos. No se pueden renombrar ni eliminar.",
-                            style = LocalSageType.current.caption,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                    }
+                }
+                if (systemParents.isNotEmpty()) {
+                    item {
+                        TitledSection("De la app") {
+                            GroupCard {
+                                systemParents.forEachIndexed { index, cat ->
+                                    if (index > 0) RowDivider()
+                                    Row(
+                                        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Text(cat.name, style = LocalSageType.current.titleCard, modifier = Modifier.weight(1f))
+                                        Icon(
+                                            LucideIcons.Lock,
+                                            contentDescription = "No se puede cambiar",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                "La app las usa para transferencias, cobros automáticos y aportes. No se pueden cambiar.",
+                                style = LocalSageType.current.caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
         }
+        AddFab(
+            label = if (kind == EXPENSE) "Nueva categoría de gasto" else "Nueva categoría de ingreso",
+            text = "Categoría",
+            onClick = { edit = CategoryEdit.AddTop(kind) },
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+        )
     }
 }
 
@@ -253,7 +239,7 @@ private fun subcategorySummary(children: List<Category>): String = when {
     else -> "${children.size} subcategorías"
 }
 
-/** Error de nombre (vacío no es error: el botón queda apagado). */
+/** Error de nombre (vacío no es error: el botón de guardar queda apagado). */
 private fun nameError(name: String, siblings: List<Category>): String? {
     val trimmed = name.trim()
     return when {
@@ -273,6 +259,7 @@ private fun NameDialog(
     siblings: List<Category>,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
+    placeholder: String? = null,
 ) {
     var value by remember { mutableStateOf(initial) }
     val error = nameError(value, siblings)
@@ -285,6 +272,7 @@ private fun NameDialog(
                 value = value,
                 onValueChange = { value = it },
                 label = "Nombre",
+                placeholder = placeholder,
                 error = error,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             )
@@ -309,10 +297,8 @@ private fun CategoryDialogs(
     pendingDelete?.let { cat ->
         ConfirmDialog(
             title = "¿Eliminar \"${cat.name}\"?",
-            body = "Se elimina la categoría" +
-                (if (cat.parentId == null) " junto con sus subcategorías" else "") +
-                " y todo lo que la use: movimientos, presupuestos, suscripciones, " +
-                "inversiones y planes de cuotas. Esta acción no se puede deshacer.",
+            body = (if (cat.parentId == null) "Se borran también sus subcategorías y todo" else "Se borra también todo") +
+                " lo que la usa: movimientos, presupuestos, suscripciones, fondos y cuotas. No podrás recuperarlo.",
             onConfirm = {
                 vm.delete(cat.id)
                 onDeleteDone()
@@ -343,6 +329,19 @@ private fun CategoryDialogs(
                 onEditDone()
             },
             onDismiss = { onEditDone() },
+        )
+
+        is CategoryEdit.AddTop -> NameDialog(
+            title = if (e.kind == EXPENSE) "Nueva categoría de gasto" else "Nueva categoría de ingreso",
+            initial = "",
+            confirmLabel = "Agregar",
+            siblings = categories.filter { it.kind == e.kind && it.parentId == null },
+            onConfirm = {
+                vm.add(it, e.kind, parentId = null)
+                onEditDone()
+            },
+            onDismiss = { onEditDone() },
+            placeholder = if (e.kind == EXPENSE) "Ej.: Mascotas" else "Ej.: Arriendo recibido",
         )
 
         null -> Unit
