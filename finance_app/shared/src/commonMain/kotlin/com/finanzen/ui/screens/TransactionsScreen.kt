@@ -65,6 +65,7 @@ import com.finanzen.ui.components.signedAmountAndColor
 import com.finanzen.ui.format.diaSemana
 import com.finanzen.ui.format.formatDiaMes
 import com.finanzen.ui.format.formatMesAnio
+import com.finanzen.ui.format.formatMesDeAnio
 import com.finanzen.ui.format.monthPeriod
 import com.finanzen.ui.format.periodOfEpochDay
 import com.finanzen.ui.icons.LucideIcons
@@ -117,7 +118,6 @@ fun TransactionsScreen(
     val groups = remember(rows, query, period, pendingDeleteIds, filter, categoriesById, accountsById) {
         visibleDayGroups(rows, query, period, pendingDeleteIds, filter, categoriesById, accountsById)
     }
-    val searching = query.isNotBlank()
 
     fun requestDelete(id: Long) {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -130,7 +130,7 @@ fun TransactionsScreen(
             var undone = false
             try {
                 undone = snackbarHostState.showSnackbar(
-                    message = if (group.size > 1) "Compra a cuotas eliminada (${group.size} cuotas)" else "Movimiento eliminado",
+                    message = if (group.size > 1) "Se eliminó la compra y sus ${group.size} cuotas" else "Movimiento eliminado",
                     actionLabel = "Deshacer",
                     duration = SnackbarDuration.Short,
                 ) == SnackbarResult.ActionPerformed
@@ -173,7 +173,7 @@ fun TransactionsScreen(
                                 value = query,
                                 onValueChange = { query = it },
                                 label = "Buscar",
-                                placeholder = "Nota, categoría o cuenta",
+                                placeholder = "Busca por categoría o cuenta",
                                 modifier = Modifier.padding(bottom = 8.dp),
                             )
                         }
@@ -188,7 +188,7 @@ fun TransactionsScreen(
                 when {
                     !loaded -> item(key = "loading") { LoadingState(rows = 5) }
 
-                    groups.isEmpty() -> item(key = "empty") { TransactionsEmpty(filtered = searching || filter != TxFilter.All) }
+                    groups.isEmpty() -> item(key = "empty") { TransactionsEmpty(query = query.trim(), filter = filter, monthLabel = formatMesDeAnio(month)) }
 
                     else -> groups.forEach { (day, dayRows) ->
                         item(key = "day_$day") {
@@ -250,22 +250,32 @@ internal fun BlockedDeleteDialog(block: TransactionsViewModel.DeleteBlock, onDis
     )
 }
 
-/** Estado vacío: distingue "no hay nada" de "nada coincide con la búsqueda o el filtro". */
+/** Estado vacío: distingue "no hay nada" de "nada coincide con la búsqueda o el filtro", y dice cuál. */
 @Composable
-private fun TransactionsEmpty(filtered: Boolean, demoVm: DemoDataViewModel = koinViewModel()) {
+private fun TransactionsEmpty(query: String, filter: TxFilter, monthLabel: String, demoVm: DemoDataViewModel = koinViewModel()) {
+    val filtered = query.isNotEmpty() || filter != TxFilter.All
     val noMovements by demoVm.canLoad.collectAsState()
     if (!filtered && noMovements == true) {
         DemoDataEmptyState(
             onLoad = demoVm::load,
             icon = LucideIcons.Receipt,
-            subtitle = "Usa el botón + para registrar tu primer movimiento, o carga datos de ejemplo para explorar la app.",
+            subtitle = "Toca + Movimiento para registrar el primero, o prueba la app con datos de ejemplo.",
         )
         return
     }
     EmptyState(
         icon = LucideIcons.Receipt,
-        title = if (filtered) "Sin resultados" else "Sin movimientos",
-        subtitle = if (filtered) "Prueba con otra búsqueda, otro filtro o cambia de mes." else "Usa el botón + para registrar tu primer movimiento.",
+        title = when {
+            query.isNotEmpty() -> "Nada coincide con «$query»"
+            filter == TxFilter.Income -> "No hay ingresos en $monthLabel"
+            filter == TxFilter.Expense -> "No hay gastos en $monthLabel"
+            else -> "Aún no hay movimientos"
+        },
+        subtitle = when {
+            query.isNotEmpty() -> "Prueba con otra palabra."
+            filtered -> "Prueba con otro filtro o cambia de mes."
+            else -> "Toca + Movimiento para registrar el primero."
+        },
     )
 }
 
@@ -352,7 +362,7 @@ private fun TransactionItem(
     val subtitle = listOfNotNull(
         parentCategory?.name ?: category?.name ?: kindLabel(row.kind),
         account?.name,
-        "Periódico".takeIf { isSubscription },
+        "Se repite".takeIf { isSubscription },
     ).joinToString(" · ")
 
     SwipeToDeleteRow(onSwipeToDelete = onSwipeToDelete, modifier = modifier, shape = RectangleShape) {

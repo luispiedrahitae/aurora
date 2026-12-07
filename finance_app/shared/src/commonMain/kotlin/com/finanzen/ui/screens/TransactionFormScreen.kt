@@ -266,7 +266,7 @@ fun TransactionFormScreen(
                     SageTextField(
                         value = movementName,
                         onValueChange = { movementName = it },
-                        label = if (effectiveKind == "SUBSCRIPTION") "Nombre de la suscripción" else "Nombre del fondo",
+                        label = "Nombre",
                         placeholder = if (effectiveKind == "SUBSCRIPTION") "Ej.: Netflix" else "Ej.: Fondo de emergencia",
                         error = NAME_ERROR.takeIf { error == NAME_ERROR },
                     )
@@ -276,32 +276,37 @@ fun TransactionFormScreen(
                     amountMinor = amountMinor,
                     onAmountChange = { amountMinor = it },
                     currencyCode = selectedAccount?.currency ?: "",
-                    label = if (effectiveKind == "INVESTMENT" && fixedTerm) "Cuota mensual" else "Monto",
+                    label = when {
+                        effectiveKind == "INVESTMENT" && fixedTerm -> "Cuota al mes"
+                        effectiveKind == "INVESTMENT" -> "Con cuánto empiezas"
+                        effectiveKind == "SUBSCRIPTION" -> "Cuánto pagas"
+                        else -> "Monto"
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (error == AMOUNT_ERROR) FieldError(AMOUNT_ERROR)
 
                 PickerField(
-                    label = if (isTransfer) "Cuenta origen" else "Cuenta",
+                    label = if (isTransfer) "Desde" else "Cuenta",
                     options = accounts,
                     selected = selectedAccount,
                     optionLabel = { "${it.name} (${it.currency})" },
                     trailingLabel = { accountTypeLabel(it.type) },
                     onSelect = { accountId = it.id },
-                    placeholder = "Selecciona cuenta",
-                    emptyHint = "Crea una cuenta primero (pestaña Cuentas).",
+                    placeholder = "Elige una cuenta",
+                    emptyHint = "Primero crea una cuenta en Cuentas.",
                 )
 
                 if (isTransfer) {
                     PickerField(
-                        label = "Cuenta destino",
+                        label = "Hacia",
                         options = destOptions,
                         selected = selectedDest,
                         optionLabel = { "${it.name} (${it.currency})" },
                         trailingLabel = { accountTypeLabel(it.type) },
                         onSelect = { toAccountId = it.id },
-                        placeholder = "Selecciona destino",
-                        emptyHint = "Necesitas al menos dos cuentas para transferir.",
+                        placeholder = "Elige la cuenta",
+                        emptyHint = "Para transferir se necesitan dos cuentas.",
                     )
                 } else if (!isRecurringType) {
                     PickerField(
@@ -313,7 +318,7 @@ fun TransactionFormScreen(
                             categoryId = it.id
                             subcategoryId = null
                         },
-                        placeholder = "Selecciona categoría",
+                        placeholder = "Elige una categoría",
                         emptyHint = "No hay categorías de ${if (kind == "EXPENSE") "gasto" else "ingreso"}.",
                         leadingContent = { cat -> CategoryAvatar(cat.name) },
                     )
@@ -338,9 +343,9 @@ fun TransactionFormScreen(
                                 selected = selectedSubcategory,
                                 optionLabel = { it.name },
                                 onSelect = { subcategoryId = it.id },
-                                placeholder = "Selecciona subcategoría",
+                                placeholder = "Elige una subcategoría",
                                 emptyHint = selectedCategory?.let { "Aún no hay subcategorías en ${it.name}." }
-                                    ?: "Primero selecciona una categoría.",
+                                    ?: "Primero elige una categoría.",
                                 modifier = Modifier.weight(1f),
                             )
                             if (!showAddSubcategory) {
@@ -401,15 +406,14 @@ fun TransactionFormScreen(
                         // Solo dígitos: el teclado numérico no protege de un teclado físico o un pegado.
                         onValueChange = { cuotasText = it.filter(Char::isDigit).take(3) },
                         placeholder = "1",
-                        error = "Máximo $MAX_INSTALLMENTS cuotas; se usará $MAX_INSTALLMENTS.".takeIf { (cuotasText.toLongOrNull() ?: 0) > MAX_INSTALLMENTS },
+                        error = "Hasta $MAX_INSTALLMENTS cuotas.".takeIf { (cuotasText.toLongOrNull() ?: 0) > MAX_INSTALLMENTS },
                     )
                     if (installments > 1 && amountMinor > 0) {
                         val rate = vm.cardFor(selectedAccount.id)?.interestRate ?: 0.0
                         val monthly = InstallmentMath.monthlyPaymentMinor(amountMinor, installments, rate)
                         Text(
-                            "Se registrará la cuota 1 (${LocalMoneyFormat.current.format(monthly, selectedAccount.currency)}) " +
-                                "este mes. Las próximas ${installments - 1} cuotas se agregan automáticamente cada mes " +
-                                "hasta completar el plan, con el interés de tu tarjeta.",
+                            "Este mes pagas la cuota 1 de $installments (${LocalMoneyFormat.current.format(monthly, selectedAccount.currency)}). " +
+                                "Las demás se registran solas cada mes, con el interés de tu tarjeta.",
                             style = LocalSageType.current.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -420,7 +424,7 @@ fun TransactionFormScreen(
                 // lo sigue gestionando solo el catch-up existente.
                 if (!isLinkedEdit) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FieldLabel("Fecha")
+                        FieldLabel(if (effectiveKind == "SUBSCRIPTION") "Próximo cobro" else "Fecha")
                         DateField(
                             epochDay = dateEpochDay,
                             onEpochDayChange = { dateEpochDay = it },
@@ -432,8 +436,8 @@ fun TransactionFormScreen(
 
                 if (effectiveKind == "INVESTMENT") {
                     SwitchRow(
-                        title = "Plazo fijo con cuota fija",
-                        subtitle = "Como un ahorro programado: una cuota al mes durante el plazo, con una tasa pactada.",
+                        title = "Ahorro programado",
+                        subtitle = "Una cuota fija cada mes durante un plazo, con una tasa acordada.",
                         checked = fixedTerm,
                         onCheckedChange = { fixedTerm = it },
                     )
@@ -450,8 +454,8 @@ fun TransactionFormScreen(
                         )
                     } else {
                         SwitchRow(
-                            title = "Aporte periódico",
-                            subtitle = "Sage registra el aporte solo cada vez que toque.",
+                            title = "Aporte automático",
+                            subtitle = "El aporte se anota automáticamente cada vez que toca.",
                             checked = periodic,
                             onCheckedChange = { periodic = it },
                         )
@@ -465,14 +469,14 @@ fun TransactionFormScreen(
                             options = listOf(true, false),
                             selected = recurMonthly,
                             onSelect = { recurMonthly = it },
-                            label = { if (it) "Un día del mes" else "Cada X días" },
+                            label = { if (it) "Cada mes" else "Cada cierto número de días" },
                         )
                         if (recurMonthly) {
                             LabeledNumberField(
-                                label = "Día del mes (1–31)",
+                                label = "Día del mes",
                                 value = dayOfMonth,
                                 onValueChange = { dayOfMonth = it.filter(Char::isDigit).take(2) },
-                                error = "Debe ser un día entre 1 y 31".takeIf {
+                                error = "Elige un día entre 1 y 31".takeIf {
                                     error == RECURRENCE_ERROR || (dayOfMonth.isNotEmpty() && dayOfMonth.toIntOrNull()?.let { it in 1..31 } != true)
                                 },
                             )
@@ -481,7 +485,7 @@ fun TransactionFormScreen(
                                 label = "Cada cuántos días",
                                 value = everyDays,
                                 onValueChange = { everyDays = it.filter(Char::isDigit).take(4) },
-                                error = "Debe ser al menos 1 día".takeIf {
+                                error = "Escribe al menos 1 día".takeIf {
                                     error == RECURRENCE_ERROR || (everyDays.isNotEmpty() && everyDays.toLongOrNull()?.let { it >= 1 } != true)
                                 },
                             )
@@ -533,7 +537,7 @@ fun TransactionFormScreen(
                             when {
                                 movementName.isBlank() -> error = NAME_ERROR
 
-                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+                                account == null -> error = "Primero crea una cuenta en Cuentas."
 
                                 minor <= 0 -> error = AMOUNT_ERROR
 
@@ -564,11 +568,11 @@ fun TransactionFormScreen(
                         } else if (isTransfer) {
                             val dest = selectedDest
                             when {
-                                account == null || dest == null -> error = "Elige cuenta origen y destino."
+                                account == null || dest == null -> error = "Elige las dos cuentas."
 
-                                account.id == dest.id -> error = "Origen y destino deben ser distintos."
+                                account.id == dest.id -> error = "Elige dos cuentas diferentes."
 
-                                account.currency != dest.currency -> error = "Origen y destino deben tener la misma moneda."
+                                account.currency != dest.currency -> error = "Las dos cuentas deben estar en la misma moneda."
 
                                 minor <= 0 -> error = AMOUNT_ERROR
 
@@ -598,7 +602,7 @@ fun TransactionFormScreen(
                             when {
                                 movementName.isBlank() -> error = NAME_ERROR
 
-                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+                                account == null -> error = "Primero crea una cuenta en Cuentas."
 
                                 minor <= 0 -> error = AMOUNT_ERROR
 
@@ -628,7 +632,7 @@ fun TransactionFormScreen(
                             }
                         } else {
                             when {
-                                account == null -> error = "Crea una cuenta primero (pestaña Cuentas)."
+                                account == null -> error = "Primero crea una cuenta en Cuentas."
 
                                 categoryId == null -> error = CATEGORY_ERROR
 
@@ -708,7 +712,7 @@ fun TransactionFormScreen(
     confirmDelete?.let { (what, delete) ->
         ConfirmDialog(
             title = "¿Eliminar $what?",
-            body = "Esta acción no se puede deshacer.",
+            body = "No se puede recuperar.",
             onConfirm = {
                 confirmDelete = null
                 delete()
@@ -739,7 +743,7 @@ private const val AMOUNT_ERROR = "Escribe un monto mayor que 0."
 private const val NAME_ERROR = "Escribe un nombre."
 private const val CATEGORY_ERROR = "Elige una categoría."
 private const val SUBCATEGORY_ERROR = "Elige una subcategoría."
-private const val RECURRENCE_ERROR = "Recurrencia inválida."
+private const val RECURRENCE_ERROR = "Revisa cada cuánto se repite."
 private const val TERM_ERROR = "Revisa el plazo y la tasa."
 private val FIELD_ERRORS = setOf(AMOUNT_ERROR, NAME_ERROR, CATEGORY_ERROR, SUBCATEGORY_ERROR, RECURRENCE_ERROR, TERM_ERROR)
 
@@ -797,8 +801,8 @@ private fun FixedTermFields(
             val money = LocalMoneyFormat.current
             val dateLocale = LocalDateLocale.current
             Text(
-                "Vence el ${formatFechaCorta(plan.maturityEpochDay, dateLocale)}. Con $months cuotas de " +
-                    "${money.format(installmentMinor, currency)} recibirías ≈ ${money.format(plan.projectedAtMaturityMinor() ?: 0, currency)}.",
+                "Al vencer (${formatFechaCorta(plan.maturityEpochDay, dateLocale)}) tendrías cerca de " +
+                    "${money.format(plan.projectedAtMaturityMinor() ?: 0, currency)} con $months cuotas de ${money.format(installmentMinor, currency)}.",
                 style = LocalSageType.current.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

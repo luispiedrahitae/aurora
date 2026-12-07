@@ -212,7 +212,7 @@ fun AccountsTabScreen(
     accountPendingHardDelete?.let { account ->
         ConfirmDialog(
             title = "¿Eliminar \"${account.name}\"?",
-            body = "Se eliminarán también sus movimientos y planes de cuotas asociados. Esta acción no se puede deshacer.",
+            body = "También se borran sus movimientos y compras a cuotas. No se puede recuperar.",
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 vm.delete(account.id)
@@ -258,8 +258,8 @@ fun AccountsTabScreen(
             } else if (accounts.isEmpty() && archivedAccounts.isEmpty()) {
                 EmptyState(
                     icon = LucideIcons.Wallet,
-                    title = "Sin cuentas",
-                    subtitle = "Crea tu primera cuenta para empezar a registrar movimientos.",
+                    title = "Aún no tienes cuentas",
+                    subtitle = "Crea una para empezar a registrar tus movimientos.",
                     actionLabel = "Crear cuenta",
                     onAction = { showForm = true },
                 )
@@ -295,7 +295,7 @@ fun AccountsTabScreen(
                     // Ayuda bajo el botón de información, igual que en Presupuesto.
                     if (showInfo) {
                         item(key = "info") {
-                            InlineNotice("Abre una cuenta para ver sus movimientos de este mes. Mantén pulsado para editarla; desliza para archivarla.")
+                            InlineNotice("Toca una cuenta para ver sus movimientos del mes y editarla. Para archivarla, deslízala a la izquierda.")
                         }
                     }
                     item(key = "summary") {
@@ -363,15 +363,15 @@ fun AccountsTabScreen(
 private fun AccountsSummary(cashMinor: Long, debtMinor: Long, currency: String) {
     FinanceCard(Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Overline("Saldo en cuentas")
+            Overline("Tienes")
             MoneyText(cashMinor, currency, style = LocalSageType.current.amountHero)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Deuda en tarjetas", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Debes en tarjetas", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     MoneyText(debtMinor, currency, style = LocalSageType.current.amountMd, signed = true, colorOverride = if (debtMinor < 0) LocalFinanceColors.current.expense else null)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Te queda neto", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Te queda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     MoneyText(cashMinor + debtMinor, currency, style = LocalSageType.current.amountMd)
                 }
             }
@@ -439,11 +439,10 @@ private fun AccountRow(
                                     style = LocalSageType.current.amountMd,
                                     color = if (balanceMinor < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface,
                                 )
-                                Text(
-                                    if (isCredit) "Deuda" else "Saldo",
-                                    style = LocalSageType.current.caption,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                // "Saldo" bajo cada monto era ruido; en crédito sí aclara que es deuda.
+                                if (isCredit) {
+                                    Text("Deuda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                         }
                         Icon(
@@ -675,7 +674,7 @@ private fun CreditActions(card: Card, balanceMinor: Long, unbilledMinor: Long, c
     val hasLimit = limit != null && limit > 0
     // Usado = deuda facturada + compromiso sin facturar (cuotas futuras de compras a plazos).
     val used = (-balanceMinor).coerceAtLeast(0L) + unbilledMinor
-    val dates = listOfNotNull(card.cutoffDay?.let { "Corte el día $it" }, card.dueDay?.let { "pago el día $it" }).joinToString(" · ")
+    val dates = listOfNotNull(card.cutoffDay?.let { "Corte el $it" }, card.dueDay?.let { "pagas el $it" }).joinToString(" · ")
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (hasLimit) {
             val fraction = (used.toFloat() / limit.toFloat()).coerceIn(0f, 1f)
@@ -685,7 +684,7 @@ private fun CreditActions(card: Card, balanceMinor: Long, unbilledMinor: Long, c
                 else -> ProgressTone.Normal
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cupo usado", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (used > limit) "Pasaste tu cupo" else "Usaste", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // Con cupos grandes ("$ 12.345.678 de $ 20.000.000") el texto pasaba a dos líneas.
                 FitText(
                     "${fmt.format(used, currency)} de ${fmt.format(limit, currency)}",
@@ -696,10 +695,18 @@ private fun CreditActions(card: Card, balanceMinor: Long, unbilledMinor: Long, c
                 )
             }
             ProgressBar(fraction, color = progressColor(tone))
+            // "Usado" suma cuotas aún sin facturar: sin decirlo, no cuadraba con la deuda de arriba.
+            if (unbilledMinor > 0) {
+                Text(
+                    "Incluye ${fmt.format(unbilledMinor, currency)} en cuotas por cobrar",
+                    style = LocalSageType.current.caption,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                dates.ifEmpty { "Sin fechas de corte ni pago" },
+                dates.ifEmpty { "Sin día de corte ni de pago" },
                 style = LocalSageType.current.caption,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -735,24 +742,23 @@ private fun PayOffCardSheet(
         ) {
             SheetHeader(title = "Pagar tarjeta", onDismiss = onDismiss)
             Text(
-                "Se transferirá ${fmt.format(debtMinor, currency)} desde la cuenta elegida para saldar tu " +
-                    "tarjeta. Las cuotas pendientes de tus compras a plazos dejarán de cobrarse " +
-                    "automáticamente y tu cupo quedará disponible.",
+                "Se pasan ${fmt.format(debtMinor, currency)} desde la cuenta que elijas y la tarjeta queda en " +
+                    "cero. Las cuotas que faltaban dejan de cobrarse y el cupo queda libre.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PickerField(
-                label = "Cuenta origen",
+                label = "Desde",
                 options = sourceOptions,
                 selected = selectedSource,
                 optionLabel = { "${it.name} (${it.currency})" },
                 trailingLabel = { accountTypeLabel(it.type) },
                 onSelect = { sourceAccountId = it.id },
-                placeholder = "Selecciona cuenta",
-                emptyHint = "Necesitas otra cuenta para pagar la tarjeta.",
+                placeholder = "Elige una cuenta",
+                emptyHint = "Para pagar la tarjeta se necesita otra cuenta.",
             )
             SageButton(
-                "Confirmar pago",
+                "Pagar ${fmt.format(debtMinor, currency)}",
                 onClick = { selectedSource?.let { onConfirm(it.id, debtMinor) } },
                 enabled = selectedSource != null && debtMinor > 0,
                 modifier = Modifier.fillMaxWidth(),
@@ -854,17 +860,17 @@ private fun AccountFormDialog(
             }
             AccountNameField(name, { name = it }, nameTaken)
             if (isCredit) {
-                MoneyField(limitMinor, { limitMinor = it }, currencyCode = baseCurrency, label = "Cupo")
-                NumberField(cutoff, "Fecha de corte", "Día del mes (1–31)", maxLen = 2, error = DAY_ERROR.takeIf { cutoffInvalid }) { cutoff = it }
-                NumberField(due, "Fecha de pago", "Día del mes (1–31)", maxLen = 2, error = DAY_ERROR.takeIf { dueInvalid }) { due = it }
+                MoneyField(limitMinor, { limitMinor = it }, currencyCode = baseCurrency, label = "Cupo total")
+                NumberField(cutoff, "Día de corte", "Ej.: 20", maxLen = 2, error = DAY_ERROR.takeIf { cutoffInvalid }) { cutoff = it }
+                NumberField(due, "Día de pago", "Ej.: 5", maxLen = 2, error = DAY_ERROR.takeIf { dueInvalid }) { due = it }
                 DecimalField(
                     interest,
-                    "Tasa de interés mensual (%)",
-                    "0,0",
-                    error = "Escribe un número, por ejemplo 2,5".takeIf { interestInvalid },
+                    "Interés mensual en % (opcional)",
+                    "Ej.: 2,1",
+                    error = "Escribe un número, por ejemplo 2,1".takeIf { interestInvalid },
                 ) { interest = it }
             } else {
-                MoneyField(amountMinor, { amountMinor = it }, currencyCode = baseCurrency, label = "Monto inicial")
+                MoneyField(amountMinor, { amountMinor = it }, currencyCode = baseCurrency, label = "¿Cuánto tiene hoy?")
             }
             SageButton(
                 text = if (isEditing) "Guardar cambios" else "Crear cuenta",
@@ -892,8 +898,8 @@ private fun AccountNameField(value: String, onChange: (String) -> Unit, nameTake
         value = value,
         onValueChange = onChange,
         label = "Nombre",
-        placeholder = "Ej.: Cuenta nómina",
-        error = "Ya existe una cuenta con ese nombre.".takeIf { nameTaken },
+        placeholder = "Ej.: Nequi, Bancolombia",
+        error = "Ya tienes una cuenta con ese nombre.".takeIf { nameTaken },
     )
 }
 
@@ -921,4 +927,4 @@ private fun NumberField(value: String, label: String, placeholder: String, maxLe
     )
 }
 
-private const val DAY_ERROR = "Debe ser un día entre 1 y 31"
+private const val DAY_ERROR = "Elige un día entre 1 y 31"

@@ -82,7 +82,7 @@ fun SubscriptionsScreen(
             var undone = false
             try {
                 undone = snackbarHostState.showSnackbar(
-                    message = "Suscripción eliminada",
+                    message = "Suscripción cancelada",
                     actionLabel = "Deshacer",
                     duration = SnackbarDuration.Short,
                 ) == SnackbarResult.ActionPerformed
@@ -113,9 +113,9 @@ fun SubscriptionsScreen(
                     item {
                         EmptyState(
                             icon = LucideIcons.Repeat,
-                            title = "Sin suscripciones",
-                            subtitle = "Añade una y cada cobro se registrará solo en Movimientos.",
-                            actionLabel = "Añadir suscripción",
+                            title = "Aún no tienes suscripciones",
+                            subtitle = "Agrega una y sus cobros se anotarán automáticamente.",
+                            actionLabel = "Agregar suscripción",
                             onAction = { creating = true },
                         )
                     }
@@ -125,17 +125,16 @@ fun SubscriptionsScreen(
                         val monthlyCost = remember(visible) { DashboardViewModel.computeSubscriptionMonthlyCost(visible) }
                         FinanceCard(Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Overline("Costo mensual")
+                                Overline("Pagas al mes")
                                 MoneyText(
-                                    amountMinor = -monthlyCost,
+                                    // Un costo no lleva signo ni color de gasto: "-$15" en rojo era un doble negativo.
+                                    amountMinor = monthlyCost,
                                     currency = vm.baseCurrency,
                                     style = LocalSageType.current.amountHero,
-                                    signed = true,
-                                    colorOverride = LocalFinanceColors.current.expense,
                                 )
                                 Text(
                                     "${LocalMoneyFormat.current.format(monthlyCost * MONTHS_PER_YEAR, vm.baseCurrency, false)} al año en " +
-                                        "${visible.size} ${if (visible.size == 1) "suscripción" else "suscripciones"}. Cada cobro se registra solo en Movimientos.",
+                                        "${visible.size} ${if (visible.size == 1) "suscripción" else "suscripciones"}. Cada cobro se anota automáticamente en Movimientos.",
                                     style = LocalSageType.current.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -149,8 +148,8 @@ fun SubscriptionsScreen(
                                 SubscriptionRow(
                                     sub = next,
                                     subtitle = listOfNotNull(
-                                        "${diaSemana(next.nextChargeDate).replaceFirstChar { it.uppercase() }} ${formatDiaMes(next.nextChargeDate, dateLocale)}",
-                                        daysUntilLabel(next.nextChargeDate - today),
+                                        daysUntilLabel(next.nextChargeDate - today).replaceFirstChar { it.uppercase() },
+                                        "${diaSemana(next.nextChargeDate)} ${formatDiaMes(next.nextChargeDate, dateLocale)}",
                                         accountsById[next.accountId]?.name,
                                     ).joinToString(" · "),
                                     onClick = { editingId = next.id },
@@ -161,7 +160,7 @@ fun SubscriptionsScreen(
                     }
                     if (visible.size > 1) {
                         item {
-                            TitledSection("Las demás") {
+                            TitledSection("Después") {
                                 GroupCard {
                                     visible.drop(1).forEachIndexed { index, s ->
                                         if (index > 0) RowDivider()
@@ -178,7 +177,7 @@ fun SubscriptionsScreen(
                                     }
                                 }
                                 Text(
-                                    "Toca una suscripción para cambiar el monto o el día de cobro; desliza a la izquierda para cancelarla.",
+                                    "Toca una suscripción para cambiar el monto o el día de cobro. Para cancelarla, deslízala a la izquierda.",
                                     style = LocalSageType.current.caption,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -211,9 +210,9 @@ private fun daysUntilLabel(days: Long): String = when {
 private fun recurrenceText(frequency: String, intervalCount: Long): String = when (frequency) {
     "MONTHLY" -> "Día $intervalCount de cada mes"
     "DAILY" -> if (intervalCount == 1L) "Cada día" else "Cada $intervalCount días"
-    "WEEKLY" -> "Semanal"
-    "YEARLY" -> "Anual"
-    else -> "Periódica"
+    "WEEKLY" -> "Cada semana"
+    "YEARLY" -> "Cada año"
+    else -> "Se repite"
 }
 
 /** Fila de suscripción: avatar, nombre, detalle y monto. Tocar edita; deslizar a la izquierda cancela. */

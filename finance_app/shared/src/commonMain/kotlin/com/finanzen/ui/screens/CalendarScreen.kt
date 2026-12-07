@@ -162,15 +162,15 @@ fun CalendarScreen(
                 TitledSection(formatFechaLarga(selected, dateLocale).replaceFirstChar { it.uppercase() }) {
                     selectedNet?.let { net ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Neto del día", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Balance del día", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             MoneyText(net, currency = baseCurrency, style = LocalSageType.current.amountSm, signed = true)
                         }
                     }
                     if (selectedRows.isEmpty()) {
                         EmptyState(
                             icon = LucideIcons.Receipt,
-                            title = "Sin movimientos este día",
-                            subtitle = "Toca otro día del calendario o registra uno con el botón + de Movimientos.",
+                            title = "No hay movimientos este día",
+                            subtitle = "Toca otro día o registra uno desde Movimientos.",
                         )
                     } else {
                         GroupCard {

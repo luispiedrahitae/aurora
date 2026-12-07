@@ -16,6 +16,9 @@ fun mesCorto(monthNumber: Int, locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO)
 
 fun mesLargo(monthNumber: Int, locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO): String = MESES_LARGOS[monthNumber - 1]
 
+/** "julio de 2026": el mes a mitad de frase, en minúscula ("No hay ingresos en julio de 2026"). */
+fun formatMesDeAnio(date: LocalDate, locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO): String = "${mesLargo(date.month.number, locale)} de ${date.year}"
+
 /** "Julio 2026" / "July 2026" — para cabeceras de mes/selector. */
 fun formatMesAnio(date: LocalDate, locale: CurrencyLocaleInfo = DEFAULT_LOCALE_INFO): String = "${mesLargo(date.month.number, locale).replaceFirstChar { it.uppercase() }} ${date.year}"
 

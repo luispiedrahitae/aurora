@@ -98,16 +98,16 @@ fun ReportsScreen(
             }
             ReportCard(
                 title = "Movimientos (CSV)",
-                subtitle = "Los movimientos de $periodLabel. Se abre en Excel, Google Sheets y otras hojas de cálculo.",
+                subtitle = "Tus movimientos de $periodLabel, para abrir en Excel o Google Sheets.",
                 icon = LucideIcons.FileText,
                 buttonText = "Exportar CSV",
                 onClick = vm::exportTransactionsCsv,
             )
             ReportCard(
                 title = "Resumen del período (PDF)",
-                subtitle = "Balance, categorías, presupuestos e inversiones de $periodLabel, listo para imprimir o compartir.",
+                subtitle = "Balance, categorías, presupuestos y fondos de $periodLabel, listo para compartir.",
                 icon = LucideIcons.PieChart,
-                buttonText = "Exportar resumen PDF",
+                buttonText = "Exportar PDF",
                 onClick = vm::exportPeriodSummaryPdf,
             )
             Text(

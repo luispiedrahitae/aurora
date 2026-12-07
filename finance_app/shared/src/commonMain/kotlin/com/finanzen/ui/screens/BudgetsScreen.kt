@@ -142,7 +142,7 @@ fun BudgetsScreen(
             ScreenList(bottomPadding = FabClearance, revealTop = showInfo) {
                 if (showInfo) {
                     item(key = "info") {
-                        InlineNotice("Cada categoría mantiene el mismo límite mes a mes. Editarlo solo afecta desde ese mes en adelante.")
+                        InlineNotice("El límite se repite cada mes. Si lo cambias, aplica desde ese mes.")
                     }
                 }
                 when {
@@ -152,20 +152,19 @@ fun BudgetsScreen(
                         // Sin categorías de gasto no hay FAB: el botón lleva al único sitio donde se resuelve.
                         EmptyState(
                             icon = LucideIcons.PieChart,
-                            title = "Sin presupuestos",
-                            subtitle = "Crea categorías de gasto para asignarles presupuesto.",
-                            actionLabel = "Ir a Categorías",
+                            title = "Aún no tienes presupuestos",
+                            subtitle = "Primero crea una categoría de gasto.",
+                            actionLabel = "Crear categoría",
                             onAction = onOpenCategories,
                         )
                     }
 
                     budgeted.isEmpty() -> item(key = "empty") {
+                        // Sin botón propio: el + Presupuesto flotante ya es la acción (antes eran dos iguales).
                         EmptyState(
                             icon = LucideIcons.PieChart,
-                            title = "Sin presupuestos",
-                            subtitle = "Asigna un límite mensual a una categoría para ver cuánto te queda.",
-                            actionLabel = "Asignar presupuesto",
-                            onAction = { showAdd = true },
+                            title = "Aún no tienes presupuestos",
+                            subtitle = "Ponle un límite al mes a una categoría y verás cuánto te queda.",
                         )
                     }
 
@@ -218,9 +217,9 @@ private fun BudgetSummary(budgeted: List<BudgetRow>, currency: String, month: Lo
     val fmt = LocalMoneyFormat.current
     FinanceCard(Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Overline("Gastado este mes")
+            Overline("Gastaste este mes")
             MoneyText(spent, currency, style = LocalSageType.current.amountHero)
-            Text("de ${fmt.format(limit, currency)} presupuestados", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("de ${fmt.format(limit, currency)} de límite", style = LocalSageType.current.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val tone = when {
                 spent > limit -> ProgressTone.Over
                 limit > 0 && spent * 100 >= limit * BUDGET_WARNING_PCT -> ProgressTone.Warning
@@ -229,7 +228,7 @@ private fun BudgetSummary(budgeted: List<BudgetRow>, currency: String, month: Lo
             ProgressBar(if (limit > 0) spent.toFloat() / limit else 0f, Modifier.padding(top = 4.dp), color = progressColor(tone))
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(if (left >= 0) "Te quedan" else "Te pasaste por", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (left >= 0) "Te quedan" else "Te pasaste", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     MoneyText(
                         if (left >= 0) left else -left,
                         currency,
@@ -240,7 +239,7 @@ private fun BudgetSummary(budgeted: List<BudgetRow>, currency: String, month: Lo
                 if (allowance != null) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            if (daysLeft == 1) "Hoy, último día" else "Por día, $daysLeft días",
+                            if (daysLeft == 1) "Hoy, último día del mes" else "Al día, por $daysLeft días",
                             style = LocalSageType.current.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -272,8 +271,8 @@ private fun BudgetFormDialog(
     var confirmRemove by remember { mutableStateOf(false) }
     if (confirmRemove && preselected != null) {
         ConfirmDialog(
-            title = "¿Quitar presupuesto de \"${preselected.categoryName}\"?",
-            body = "La categoría dejará de tener límite mensual desde este mes.",
+            title = "¿Quitar el límite de \"${preselected.categoryName}\"?",
+            body = "Desde este mes ya no tendrá límite.",
             confirmLabel = "Quitar",
             onConfirm = {
                 confirmRemove = false
@@ -311,7 +310,7 @@ private fun BudgetFormDialog(
                 amountMinor = limitMinor,
                 onAmountChange = { limitMinor = it },
                 currencyCode = currency,
-                label = "Límite del mes",
+                label = "Límite al mes",
                 modifier = Modifier.fillMaxWidth(),
             )
             SageButton(

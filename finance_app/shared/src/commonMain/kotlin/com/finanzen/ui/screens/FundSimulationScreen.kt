@@ -67,7 +67,7 @@ fun FundSimulationScreen(simulationId: Long?, onBack: () -> Unit, vm: FundSimula
         Column(Modifier.fillMaxSize()) {
             when (stack.last()) {
                 FundStep.Form -> {
-                    SubScreenHeader(if (plan.id == null) "Simular fondo" else "Editar simulación", onBack = goBack)
+                    SubScreenHeader(if (plan.id == null) "Simular un fondo" else "Editar simulación", onBack = goBack)
                     FundForm(
                         initial = plan,
                         onSimulate = { edited ->
@@ -112,7 +112,7 @@ fun FundSimulationScreen(simulationId: Long?, onBack: () -> Unit, vm: FundSimula
     if (confirmDelete) {
         ConfirmDialog(
             title = "¿Eliminar \"${plan.name}\"?",
-            body = "La simulación se borra de tus simulaciones guardadas. No afecta tus fondos reales.",
+            body = "Se borra de tus simulaciones guardadas. Tus fondos reales no cambian.",
             onConfirm = {
                 confirmDelete = false
                 plan.id?.let(vm::delete)
@@ -144,7 +144,7 @@ internal data class FundFormState(
     fun toPlan(base: FundPlan): Pair<FundPlan?, List<String>> {
         val years = years.trim().toIntOrNull() ?: return null to listOf("Escribe el plazo en años, por ejemplo 10.")
         val texts = listOf(conservative, moderate, aggressive, fixed, adminFee, contributionFee)
-        val rates = texts.map { if (it.isBlank()) 0.0 else parsePercent(it) ?: return null to listOf("Revisa los porcentajes: usa solo números, por ejemplo 1,5.") }
+        val rates = texts.map { if (it.isBlank()) 0.0 else parsePercent(it) ?: return null to listOf("Revisa los porcentajes: solo números, por ejemplo 1,5.") }
         val (con, mod, agr) = rates
         val (fix, admin, contribution) = rates.drop(SCENARIO_COUNT)
         val plan = base.copy(
@@ -189,9 +189,9 @@ private fun FundForm(initial: FundPlan, onSimulate: (FundPlan) -> Unit, onDelete
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionHeader("Aportes")
             SageTextField(form.name, { form = form.copy(name = it) }, label = "Nombre de la simulación", placeholder = "Fondo A")
-            MoneyField(form.initialMinor, { form = form.copy(initialMinor = it) }, initial.currency, label = "Aporte inicial")
+            MoneyField(form.initialMinor, { form = form.copy(initialMinor = it) }, initial.currency, label = "Con cuánto empiezas")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MoneyField(form.monthlyMinor, { form = form.copy(monthlyMinor = it) }, initial.currency, "Aporte mensual", Modifier.weight(1f))
+                MoneyField(form.monthlyMinor, { form = form.copy(monthlyMinor = it) }, initial.currency, "Cuánto pones al mes", Modifier.weight(1f))
                 SageTextField(
                     form.years,
                     { form = form.copy(years = it.filter(Char::isDigit).take(MAX_YEAR_DIGITS)) },
@@ -206,8 +206,8 @@ private fun FundForm(initial: FundPlan, onSimulate: (FundPlan) -> Unit, onDelete
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             SectionHeader("Comisiones")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PercentField("Administración", form.adminFee, { form = form.copy(adminFee = it) }, Modifier.weight(1f), "% anual", "Sobre el saldo.")
-                PercentField("Por aporte", form.contributionFee, { form = form.copy(contributionFee = it) }, Modifier.weight(1f), help = "Sobre cada aporte.")
+                PercentField("Administración", form.adminFee, { form = form.copy(adminFee = it) }, Modifier.weight(1f), "% anual", "Sobre tu saldo.")
+                PercentField("Por aporte", form.contributionFee, { form = form.copy(contributionFee = it) }, Modifier.weight(1f), help = "En cada aporte.")
             }
         }
         if (errors.isNotEmpty()) InlineNotice(errors.joinToString("\n"), tone = NoticeTone.Warning)
@@ -223,7 +223,7 @@ private fun FundForm(initial: FundPlan, onSimulate: (FundPlan) -> Unit, onDelete
 @Composable
 private fun RateSection(form: FundFormState, onChange: (FundFormState) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        SectionHeader("Rentabilidad esperada")
+        SectionHeader("¿Cuánto podría rendir?")
         SegmentedControl(
             options = RateMode.entries,
             selected = form.rateMode,
@@ -241,7 +241,7 @@ private fun RateSection(form: FundFormState, onChange: (FundFormState) -> Unit) 
             PercentField("Tasa anual", form.fixed, { onChange(form.copy(fixed = it)) }, Modifier.fillMaxWidth(), "% anual")
         }
         Text(
-            "Tasa efectiva anual, antes de comisiones. Es una estimación: ningún fondo garantiza su rentabilidad.",
+            "Tasa E.A., antes de comisiones. Es una estimación: ningún fondo garantiza su rentabilidad.",
             style = LocalSageType.current.caption,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

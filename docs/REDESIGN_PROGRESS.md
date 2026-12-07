@@ -398,3 +398,12 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
     en Presupuesto.
   - B4: no era un bug (cupo usado = deuda + cuotas sin facturar); queda para la tanda de textos.
   - B1 (capa invisible tras cerrar la hoja de Fondos): pendiente de reproducir en el celular.
+- **T2 (textos), 2026-12-07, primer bloque:** Movimientos (vacíos que dicen qué filtro o búsqueda
+  no encontró nada, "Se repite"), formulario (etiquetas según el tipo: "Cuánto pagas", "Con cuánto
+  empiezas", "Próximo cobro"; "Desde/Hacia"; cuotas explicadas en una frase), Cuentas ("Tienes /
+  Debes en tarjetas / Te queda", "Saldo" solo se quita bajo cuentas que no son crédito, cupo
+  explicado con las cuotas por cobrar: cierra B4), Presupuesto, Suscripciones (costo sin signo ni
+  rojo), Fondos (subtítulo con el estado primero, sin el párrafo de ayuda fijo, rendimiento oculto
+  hasta escribir el monto de cierre), Simulación, Calendario y Reportes. Tono impersonal y términos
+  de bancos (E.A., Conservador/Moderado/Agresivo). Falta: Inicio/Resumen, Tendencias, Categorías y
+  Ajustes.

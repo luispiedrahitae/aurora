@@ -158,7 +158,7 @@ fun InvestmentsScreen(
     pendingHardDelete?.let { inv ->
         ConfirmDialog(
             title = "¿Eliminar \"${inv.name}\"?",
-            body = "Se eliminarán también sus aportes y retiros de Movimientos. Esta acción no se puede deshacer.",
+            body = "También se borran sus aportes y retiros de Movimientos. No se puede recuperar.",
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 vm.deletePermanently(inv.id)
@@ -172,9 +172,9 @@ fun InvestmentsScreen(
         val amountText = LocalMoneyFormat.current.format(amountMinor, inv.currency)
         ConfirmDialog(
             title = "¿Cerrar \"${inv.name}\"?",
-            body = "Se registrará el retiro final de $amountText y la inversión pasará a Cerradas con su rendimiento. " +
-                "Puedes reabrirla después deslizándola a la derecha.",
-            confirmLabel = "Cerrar inversión",
+            body = "Se anota el retiro final de $amountText y el fondo pasa a Cerrados con su rendimiento. " +
+                "Para reabrirlo, deslízalo a la derecha.",
+            confirmLabel = "Cerrar fondo",
             destructive = false,
             onConfirm = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -188,8 +188,8 @@ fun InvestmentsScreen(
     pendingMovementDelete?.let { tx ->
         val label = if (tx.kind == "INCOME") "retiro" else "aporte"
         ConfirmDialog(
-            title = "Eliminar $label",
-            body = "Se eliminará este $label del historial y de Movimientos.",
+            title = "¿Eliminar este $label?",
+            body = "También se quita de Movimientos.",
             onConfirm = {
                 vm.deleteMovement(tx.id)
                 pendingMovementDelete = null
@@ -203,7 +203,7 @@ fun InvestmentsScreen(
     }
     fundSheet?.let { tab ->
         // Una sola hoja: la del formulario de fondo, que con fondos abiertos lleva las pestañas
-        // Nuevo Fondo | Movimientos y cambia solo su contenido (sin cerrar y abrir otra hoja).
+        // Nuevo fondo | Movimientos y cambia solo su contenido (sin cerrar y abrir otra hoja).
         // Sin fondos abiertos la pestaña Movimientos no tendría nada: el formulario va solo.
         val host = if (open.isEmpty()) {
             null
@@ -256,11 +256,11 @@ fun InvestmentsScreen(
                         val periodic = open.count { it.periodic == 1L }
                         FinanceCard(Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Overline("Aportado en tus fondos")
+                                Overline("En tus fondos")
                                 MoneyText(net, base, style = LocalSageType.current.amountHero)
                                 Text(
                                     "${open.size} ${if (open.size == 1) "fondo abierto" else "fondos abiertos"}" +
-                                        if (periodic > 0) " · $periodic con aporte periódico" else "",
+                                        if (periodic > 0) " · $periodic con aporte automático" else "",
                                     style = LocalSageType.current.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -270,22 +270,16 @@ fun InvestmentsScreen(
                 }
                 item(key = "open_header") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // Sin párrafo de ayuda fijo: la tarjeta abierta ya muestra Editar y el + Fondo se explica solo.
                         SectionHeader("Abiertos")
-                        if (open.isNotEmpty()) {
-                            Text(
-                                "Toca un fondo para ver sus aportes; mantén pulsado para editarlo. Usa + para crear un fondo o para aportar, retirar o cerrar.",
-                                style = LocalSageType.current.caption,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
                 if (open.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
                             icon = LucideIcons.TrendingUp,
-                            title = "Sin fondos abiertos",
-                            subtitle = "Toca + para crear el primero; sus aportes se registran en Movimientos.",
+                            title = "Aún no tienes fondos",
+                            subtitle = "Toca + Fondo para crear el primero.",
                         )
                     }
                 } else {
@@ -410,7 +404,7 @@ private fun FundSheetTabs(selected: FundSheetTab, onSelect: (FundSheetTab) -> Un
         options = FundSheetTab.entries.toList(),
         selected = selected,
         onSelect = { if (it != selected) onSelect(it) },
-        label = { if (it == FundSheetTab.NewFund) "Nuevo Fondo" else "Movimientos" },
+        label = { if (it == FundSheetTab.NewFund) "Nuevo fondo" else "Movimientos" },
     )
 }
 
@@ -440,9 +434,9 @@ private fun FundMovementsContent(
     val currencyCode = investment.currency
     val finance = LocalFinanceColors.current
     val (label, confirmLabel) = when (action) {
-        FundAction.Contribute -> "Monto del aporte" to "Confirmar aporte"
-        FundAction.Withdraw -> "Monto retirado" to "Confirmar retiro"
-        FundAction.Close -> "Retiro final" to "Cerrar inversión"
+        FundAction.Contribute -> "Cuánto aportas" to "Aportar"
+        FundAction.Withdraw -> "Cuánto retiras" to "Retirar"
+        FundAction.Close -> "¿Cuánto te entregaron al cerrar?" to "Cerrar fondo"
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -480,9 +474,10 @@ private fun FundMovementsContent(
             modifier = Modifier.fillMaxWidth(),
         )
         if (action == FundAction.Close) {
-            Text("Pon 0 si ya retiraste todo.", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Escribe 0 si ya lo retiraste todo.", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FundTotalsRows(totals, amountMinor, currencyCode, showYield = action == FundAction.Close)
+        // Sin monto escrito ni retiros previos, el rendimiento salía "-100 %" antes de teclear nada.
+        FundTotalsRows(totals, amountMinor, currencyCode, showYield = action == FundAction.Close && (amountMinor > 0 || totals.withdrawnMinor > 0))
         SageButton(
             confirmLabel,
             onClick = { onConfirm(investment.id, action, amountMinor, sourceAccount?.id ?: investment.accountId) },
@@ -519,16 +514,18 @@ private fun InvestmentItem(
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays() }
     // Plazo fijo abierto: la tarjeta solo dice en qué cuota va ("cuota 4/12", como las compras a
     // cuotas); el detalle (vencimiento, tasa, lo que recibirías) va al pie del historial.
-    val subtitle = accountName + when {
-        plan != null && !closed && plan.isMatured(today) -> " · venció"
+    // Lo importante primero: si el subtítulo se corta, se corta la cuenta y no la cuota.
+    val status = when {
+        plan != null && !closed && plan.isMatured(today) -> "Venció"
 
-        plan != null && !closed -> " · cuota ${plan.installmentsDue(today)}/${plan.termMonths}"
+        plan != null && !closed -> "Cuota ${plan.installmentsDue(today)} de ${plan.termMonths}"
 
         investment.periodic == 1L && investment.nextContributionDate != null ->
-            " · próximo ${formatDiaMes(investment.nextContributionDate, dateLocale)}"
+            "Próximo aporte ${formatDiaMes(investment.nextContributionDate, dateLocale)}"
 
-        else -> ""
+        else -> null
     }
+    val subtitle = listOfNotNull(status, accountName.ifEmpty { null }).joinToString(" · ")
     val yieldMinor = investment.yieldMinor ?: 0L
     val contributed = (investment.withdrawnAmountMinor ?: 0L) - yieldMinor
     val yieldPct = if (closed && contributed != 0L) yieldMinor * 100.0 / contributed else null
@@ -584,7 +581,7 @@ private fun InvestmentItem(
                 // divisor bajo la cabecera. Tocar una fila pide confirmar su borrado; no hay swipe porque la card ya lo usa.
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = spacing.md, top = spacing.md), verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
                     if (movements.isEmpty()) {
-                        Text("Sin aportes todavía", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Aún no hay aportes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     movements.forEach { tx ->
                         // Papelera visible en vez de "tocar la fila borra": en el resto de la app tocar
@@ -649,13 +646,13 @@ private fun FixedTermSummary(plan: FundSchedule, contributedMinor: Long, currenc
     val finance = LocalFinanceColors.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     plan.projectedAtMaturityMinor()?.let {
-        MovementSummaryRow("Al vencer ≈", it, currency, colorOverride = MaterialTheme.colorScheme.onSurface, signed = false, modifier = indent)
+        MovementSummaryRow("Al vencer tendrías ≈", it, currency, colorOverride = MaterialTheme.colorScheme.onSurface, signed = false, modifier = indent)
     }
     val maturity = formatFechaCorta(plan.maturityEpochDay, dateLocale)
     val shortfall = plan.expectedContributedMinor(today) - contributedMinor
     val (note, color) = when {
-        plan.isMatured(today) -> "Venció el $maturity: ciérralo con el monto que te pagaron." to finance.expense
-        shortfall > 0 -> "Vas ${money.format(shortfall, currency)} por debajo de lo esperado." to finance.expense
+        plan.isMatured(today) -> "Venció el $maturity. Ciérralo con lo que te pagaron." to finance.expense
+        shortfall > 0 -> "Te faltan ${money.format(shortfall, currency)} para ir al día." to finance.expense
         else -> "Vence el $maturity · ${formatPercent(plan.annualRate)} E.A." to muted
     }
     Text(note, style = LocalSageType.current.caption, color = color, modifier = indent)

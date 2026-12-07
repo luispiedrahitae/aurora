@@ -28,13 +28,13 @@ import com.finanzen.ui.theme.LocalSageType
 internal fun SimulateFundCard(onClick: () -> Unit) {
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("¿Cuánto podrías tener en unos años?", style = LocalSageType.current.titleCard)
+            Text("¿Cuánto tendrías en unos años?", style = LocalSageType.current.titleCard)
             Text(
-                "Proyecta un fondo con tus aportes, la rentabilidad esperada y sus comisiones, y compáralo con otro.",
+                "Prueba aportes, rentabilidad y comisiones antes de invertir.",
                 style = LocalSageType.current.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            SageButton("Simular un fondo", onClick = onClick, icon = LucideIcons.TrendingUp, modifier = Modifier.fillMaxWidth())
+            SageButton("Simular", onClick = onClick, icon = LucideIcons.TrendingUp, modifier = Modifier.fillMaxWidth())
         }
     }
 }

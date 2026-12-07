@@ -161,7 +161,7 @@ private fun FeeCostCard(plan: FundPlan, projection: FundProjection, feeCostMinor
     val share = if (grossYield > 0) " Las comisiones se llevan el ${formatPercent(feeCostMinor.toDouble() / grossYield, 0)} de tu rendimiento en ${termLabel(plan.months)}." else ""
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Lo que cuestan las comisiones", style = LocalSageType.current.titleCard)
+            Text("Lo que te cuestan las comisiones", style = LocalSageType.current.titleCard)
             MoneyText(-feeCostMinor, plan.currency, style = LocalSageType.current.amountLg, colorOverride = LocalFinanceColors.current.expense)
             Text(
                 "Sin $fees tendrías ${money.format(withoutFees, plan.currency)}.$share",
@@ -216,8 +216,8 @@ private fun ComparePicker(plan: FundPlan, others: List<FundPlan>, onPick: (Long)
             item(key = "empty") {
                 EmptyState(
                     icon = LucideIcons.TrendingUp,
-                    title = "No hay otra simulación guardada",
-                    subtitle = "Guarda otra simulación, con otra rentabilidad o comisión, para compararlas.",
+                    title = "Aún no tienes otra simulación",
+                    subtitle = "Guarda otra con distinta rentabilidad o comisión para compararlas.",
                 )
             }
         } else {
@@ -346,7 +346,7 @@ private fun CompareTable(plan: FundPlan, funds: List<ComparedFund>) {
             ),
             footer = listOf("Saldo final") + funds.map { m(it.projection.finalBalanceMinor) },
         )
-        Caption("Escenario moderado (o tasa fija) de cada simulación. Son estimaciones, no rentabilidades garantizadas.")
+        Caption("Se usa el escenario moderado (o la tasa fija) de cada simulación. Son estimaciones.")
     }
 }
 
