@@ -33,6 +33,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +58,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.finanzen.ui.components.AddFab
+import com.finanzen.ui.components.LocalFabExpanded
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.screens.AboutScreen
 import com.finanzen.ui.screens.AccountsTabScreen
@@ -82,6 +89,9 @@ private val WIDE_BREAKPOINT = 600.dp
 
 // Pantalla donde el FAB de captura rápida está disponible.
 private val FAB_ROUTES = setOf(TopDestination.Transactions.route)
+
+/** Px de desplazamiento por evento a partir de los cuales el botón flotante se encoge o se abre. */
+private const val FAB_SCROLL_THRESHOLD = 4f
 
 /** Qué mostrar en la hoja de movimiento (nuevo o edición): vive sobre la pantalla actual para que
  *  Movimientos, Calendario y el FAB compartan el mismo estado. */
@@ -197,13 +207,32 @@ fun AppNav() {
             }
         }
     }
+    // Botón flotante que se encoge al bajar por cualquier lista y se abre al subir o al cambiar de
+    // pantalla. Las hojas abren en su propia ventana, así que su scroll no lo toca.
+    var fabExpanded by remember { mutableStateOf(true) }
+    LaunchedEffect(currentRoute) { fabExpanded = true }
+    val fabScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -FAB_SCROLL_THRESHOLD) {
+                    fabExpanded = false
+                } else if (available.y > FAB_SCROLL_THRESHOLD) {
+                    fabExpanded = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
     val content: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier.background(MaterialTheme.colorScheme.background)) {
-            AppNavHost(navController, onEditTransaction = { id -> txSheetRequest = TxSheetRequest.Edit(id) })
+        Box(modifier.background(MaterialTheme.colorScheme.background).nestedScroll(fabScroll)) {
+            CompositionLocalProvider(LocalFabExpanded provides fabExpanded) {
+                AppNavHost(navController, onEditTransaction = { id -> txSheetRequest = TxSheetRequest.Edit(id) })
+            }
             if (showFab) {
                 AddFab(
                     label = "Nuevo movimiento",
                     text = "Movimiento",
+                    expanded = fabExpanded,
                     onClick = { txSheetRequest = TxSheetRequest.New() },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 )

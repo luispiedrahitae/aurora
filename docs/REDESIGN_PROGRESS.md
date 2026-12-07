@@ -467,3 +467,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   retiros, la misma cuenta que "En tus fondos"), no el aporte inicial; el pie suma la fila "En el
   fondo". El historial muestra los 3 movimientos más recientes y "Ver todos (N)" / "Ver menos".
   Verificado en el celular.
+- **T4, botón flotante que se encoge (2026-12-07):** al bajar por cualquier lista el botón queda en
+  el círculo "+" y deja ver la última fila; al subir o cambiar de pantalla vuelve a mostrar el
+  texto. Un solo `NestedScrollConnection` en AppNav provee `LocalFabExpanded`; las hojas no lo
+  activan (van en su propia ventana). TalkBack sigue leyendo la etiqueta completa. Verificado en
+  Movimientos.

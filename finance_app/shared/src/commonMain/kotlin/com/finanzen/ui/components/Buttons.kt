@@ -1,5 +1,10 @@
 package com.finanzen.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +25,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -103,12 +109,18 @@ private fun ButtonContent(text: String, icon: Painter?) {
 }
 
 /**
+ * ¿El botón flotante muestra su texto? Lo provee AppNav: al bajar por una lista se encoge al "+"
+ * (deja ver la última fila), al subir vuelve a mostrar el texto.
+ */
+val LocalFabExpanded = compositionLocalOf { true }
+
+/**
  * Botón flotante de captura rápida: pastilla de 56 dp de alto con "+" y, si se da [text], el texto
  * corto de lo que crea ("Fondo", "Movimiento") en la fuente de títulos (`action`); sin [text]
  * queda el círculo solo con "+". [label] es siempre la descripción accesible completa.
  */
 @Composable
-fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null) {
+fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null, expanded: Boolean = LocalFabExpanded.current) {
     Surface(
         onClick = onClick,
         modifier = modifier,
@@ -124,13 +136,14 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, te
         Row(
             modifier = Modifier
                 .height(56.dp)
-                .padding(start = 16.dp, end = 20.dp)
+                .padding(start = 16.dp, end = if (expanded) 20.dp else 16.dp)
                 .clearAndSetSemantics { contentDescription = label },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(LucideIcons.Plus, null, modifier = Modifier.size(24.dp))
-            Text(text, style = LocalSageType.current.action)
+            AnimatedVisibility(expanded, enter = fadeIn() + expandHorizontally(), exit = fadeOut() + shrinkHorizontally()) {
+                Text(text, style = LocalSageType.current.action, modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
 }
