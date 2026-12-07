@@ -361,6 +361,7 @@ fun InvestmentsScreen(
         // fondos abre la hoja con las pestañas Nuevo Fondo | Movimientos (Nuevo Fondo primero).
         AddFab(
             label = if (open.isEmpty()) "Nuevo fondo" else "Nuevo fondo, aportar, retirar o cerrar",
+            text = "Fondo",
             onClick = { fundSheet = FundSheetTab.NewFund },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )

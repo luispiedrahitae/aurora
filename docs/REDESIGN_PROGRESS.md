@@ -362,3 +362,13 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 - Pruebas: `FundScheduleTest` (10), `InvestmentFixedTermTest` (5: guarda plazo, corta al vencer,
   sin plazo igual que antes, editar pone/quita, copia de seguridad) y migración v2 → v3.
   `checkQuality` y `:androidApp:assembleDebug` en verde. Falta la prueba en el celular.
+
+### Botones flotantes con texto (2026-12-07)
+
+- `AddFab` ahora recibe `text` (antes `showLabel`, sin uso): pastilla de 56 dp con "+" y una palabra
+  de lo que crea. Movimientos → "+ Movimiento", Cuentas → "+ Cuenta", Presupuestos → "+ Presupuesto",
+  Fondos → "+ Fondo", Suscripciones → "+ Suscripción". TalkBack sigue leyendo la descripción completa
+  (`label`, p. ej. "Nuevo fondo, aportar, retirar o cerrar"). Las listas ya reservan `FabClearance` (96 dp).
+- Build: `checkQuality` + `:androidApp:assembleDebug` en verde **saltando
+  `:shared:compileKotlinIosSimulatorArm64`**: desde hoy Windows (Application Control) bloquea
+  `orgjetbrainskotlinbackendkonanenvstubs.dll` de Kotlin/Native en este PC. No es del código; iOS lo valida CI.

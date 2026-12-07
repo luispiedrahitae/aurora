@@ -196,6 +196,7 @@ fun BudgetsScreen(
         if (unbudgeted.isNotEmpty()) {
             AddFab(
                 label = "Nuevo presupuesto",
+                text = "Presupuesto",
                 onClick = { showAdd = true },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )

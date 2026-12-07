@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalSageType
@@ -100,11 +102,12 @@ private fun ButtonContent(text: String, icon: Painter?) {
 }
 
 /**
- * Botón flotante de captura rápida. Por defecto es un círculo de 56 dp con "+" y [label] como
- * descripción accesible; con [showLabel] muestra además el texto (variante extendida).
+ * Botón flotante de captura rápida: pastilla de 56 dp de alto con "+" y, si se da [text], el texto
+ * corto de lo que crea ("Fondo", "Movimiento"); sin [text] queda el círculo solo con "+". [label] es
+ * siempre la descripción accesible completa ("Nuevo fondo, aportar, retirar o cerrar").
  */
 @Composable
-fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, showLabel: Boolean = false) {
+fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null) {
     Surface(
         onClick = onClick,
         modifier = modifier,
@@ -113,17 +116,19 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, sh
         contentColor = MaterialTheme.colorScheme.onPrimary,
         shadowElevation = 6.dp,
     ) {
-        if (!showLabel) {
+        if (text == null) {
             Icon(LucideIcons.Plus, contentDescription = label, modifier = Modifier.padding(16.dp).size(24.dp))
             return@Surface
         }
         Row(
-            modifier = Modifier.padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
+            modifier = Modifier
+                .padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 16.dp)
+                .clearAndSetSemantics { contentDescription = label },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(LucideIcons.Plus, null, modifier = Modifier.size(24.dp))
-            Text(label, style = LocalSageType.current.label)
+            Text(text, style = LocalSageType.current.label)
         }
     }
 }

@@ -350,6 +350,7 @@ fun AccountsTabScreen(
         }
         AddFab(
             label = "Nueva cuenta",
+            text = "Cuenta",
             onClick = { showForm = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )

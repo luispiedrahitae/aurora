@@ -203,6 +203,7 @@ fun AppNav() {
             if (showFab) {
                 AddFab(
                     label = "Nuevo movimiento",
+                    text = "Movimiento",
                     onClick = { txSheetRequest = TxSheetRequest.New() },
                     modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
                 )

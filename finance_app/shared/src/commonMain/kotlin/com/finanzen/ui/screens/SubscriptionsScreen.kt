@@ -190,6 +190,7 @@ fun SubscriptionsScreen(
         }
         AddFab(
             label = "Nueva suscripción",
+            text = "Suscripción",
             onClick = { creating = true },
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
