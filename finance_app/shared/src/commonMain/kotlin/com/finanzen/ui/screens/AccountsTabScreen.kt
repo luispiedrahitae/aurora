@@ -291,7 +291,7 @@ fun AccountsTabScreen(
                     modifier = Modifier.padding(horizontal = spacing.lg),
                     onLabelClick = { month = LocalDate(today.year, today.month, 1) },
                 )
-                ScreenList(gap = spacing.xl, bottomPadding = FabClearance) {
+                ScreenList(gap = spacing.xl, bottomPadding = FabClearance, revealTop = showInfo) {
                     // Ayuda bajo el botón de información, igual que en Presupuesto.
                     if (showInfo) {
                         item(key = "info") {
@@ -802,8 +802,9 @@ private fun AccountFormDialog(
     val interestValue = interest.replace(',', '.').toDoubleOrNull()
     val interestInvalid = interest.isNotBlank() && (interestValue == null || interestValue < 0)
     val creditInvalid = isCredit && (cutoffInvalid || dueInvalid || interestInvalid)
-    val dirty = type != (existing?.type ?: types.first()) ||
-        name != (existing?.name ?: "") ||
+    // Elegir el tipo no cuenta como cambio: no es algo escrito (el aviso dice "lo que escribiste") y
+    // al editar queda bloqueado. Antes, tocar "Crédito" y cerrar ya pedía descartar.
+    val dirty = name != (existing?.name ?: "") ||
         amountMinor != currentAmountMinor ||
         limitMinor != (existingCard?.creditLimitMinor ?: 0L) ||
         cutoff != (existingCard?.cutoffDay?.toString() ?: "") ||

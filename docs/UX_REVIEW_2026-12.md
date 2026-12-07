@@ -40,7 +40,7 @@ de **ruido y coherencia**:
 | B1 | Hoja de + Fondo | Al cerrarla deslizando hacia abajo quedó una capa invisible ("Close sheet" a pantalla completa) que bloqueó todos los toques hasta pulsar Atrás. Hay que reproducirlo. |
 | B2 | Cuentas, botón (i) | El aviso se inserta como primer elemento de la lista. Como la lista conserva su posición, queda arriba, fuera de la vista, y parece que el botón no hace nada. En Presupuesto sí se ve. |
 | B3 | Nueva cuenta | Cambiar solo el tipo (Efectivo → Crédito), sin escribir nada, ya hace salir "¿Descartar cambios?". |
-| B4 | Tarjeta de crédito | "Deuda" y "Cupo usado" muestran cifras distintas, y el cupo usado supera el cupo total sin ningún aviso. Hay que revisar si es un cálculo o un dato. |
+| B4 | Tarjeta de crédito | **No es bug:** "Cupo usado" = deuda + cuotas aún sin facturar (`CreditActions`), y la barra sí cambia a color de exceso al pasar el 100 %. Falta explicarlo: pasa a textos ("Usaste $X de $Y · incluye cuotas por cobrar"; si se pasa, "Pasaste tu cupo por $Z"). |
 | B5 | Aportes a fondos | Un aporte aparece con categoría "Alimentación" en Movimientos y en Calendario (allí sin el nombre del fondo), y Tendencias lo cuenta como gasto recurrente. Puede ser un dato mal clasificado, pero la app debería usar siempre la categoría del sistema "Inversiones". |
 
 ### Tandas propuestas (por prioridad)
@@ -646,7 +646,19 @@ de **ruido y coherencia**:
 
 ---
 
-## 4. Decisiones que necesito de ti antes de aplicar
+## 4. Decisiones
+
+**Respuestas (2026-12-07):** 2 sí · 3 sí · 4 sí · 5 **impersonal** (nada de "te avisamos"; "Se avisa…", "Se anota automáticamente") · 6 **términos de banco** (Conservador / Moderado / Agresivo, E.A.). **1: cierre del mes visible.** Aportes y retiros (filas con `investmentId`) dejan de ser gastos o ingresos y se muestran como dinero que va a tus fondos o vuelve de ellos:
+- Resumen, tarjeta "Cómo cerró el mes": Ingresos − Gastos − A tus fondos + De tus fondos = Cambio en tus cuentas. El total cuadra con la variación del saldo de todas las cuentas, tarjetas incluidas.
+- Saldo: En cuentas · En fondos (inicial + aportes − retiros) · Tarjetas → Patrimonio.
+- Un aporte pagado con tarjeta de crédito sube la deuda, pero no es gasto.
+- Los aportes no consumen presupuestos, y la meta de ahorro los cuenta como ahorro.
+- En Movimientos y en Calendario: "Aporte · <fondo>", en color neutro.
+- Sin migración: se deriva de `investmentId`.
+
+Con la 5 y la 6, los textos propuestos en "nosotros" ("Te avisamos", "Lo anotamos", "Pasamos $X") se pasan a forma impersonal al aplicarlos, y en Simular fondo se conservan Conservador / Moderado / Agresivo y "E.A.".
+
+### Preguntas originales
 
 1. **¿Los aportes a fondos dejan de contar como gasto** en Tendencias y en "Gastos" del Resumen? Mi
    recomendación es que sí: el dinero sigue siendo tuyo y solo cambia de lugar.

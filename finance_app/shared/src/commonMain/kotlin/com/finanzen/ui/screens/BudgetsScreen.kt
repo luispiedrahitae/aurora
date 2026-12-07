@@ -139,7 +139,7 @@ fun BudgetsScreen(
                 modifier = Modifier.padding(horizontal = LocalSpacing.current.lg),
                 onLabelClick = { vm.setMonth(LocalDate(today.year, today.month, 1)) },
             )
-            ScreenList(bottomPadding = FabClearance) {
+            ScreenList(bottomPadding = FabClearance, revealTop = showInfo) {
                 if (showInfo) {
                     item(key = "info") {
                         InlineNotice("Cada categoría mantiene el mismo límite mes a mes. Editarlo solo afecta desde ese mes en adelante.")

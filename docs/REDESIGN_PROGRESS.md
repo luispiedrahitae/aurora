@@ -388,3 +388,13 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   "Hoy → Propuesto", 5 bugs (B1–B5) y 6 decisiones pendientes.
 - Estado: **esperando aprobación** antes de aplicar las tandas T1 (bugs) → T2 (textos) →
   T3 (coherencia) → T4 (layout).
+- **T1 (bugs), 2026-12-07:**
+  - B5 corregido: los datos de ejemplo creaban los fondos con la primera categoría de gasto
+    (Alimentación) y la suscripción con "Streaming". La regla de categorías de sistema
+    (`enforceSystemCategories`) ya no es de una sola vez: corre en cada arranque y al sembrar, así que
+    repara datos existentes. Prueba nueva: `SystemCategoryInvariantTest`.
+  - B3 corregido: elegir el tipo de cuenta ya no cuenta como cambio sin guardar.
+  - B2 corregido: `ScreenList(revealTop)` vuelve al inicio al mostrar la ayuda (i), en Cuentas y
+    en Presupuesto.
+  - B4: no era un bug (cupo usado = deuda + cuotas sin facturar); queda para la tanda de textos.
+  - B1 (capa invisible tras cerrar la hoja de Fondos): pendiente de reproducir en el celular.

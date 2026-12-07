@@ -101,7 +101,7 @@ fun seedDemoTransactions(db: FinanzenDb, today: LocalDate) {
             subsRepo = subsRepo,
             investRepo = investRepo,
             expenseChoices = expenseChoices,
-            investmentCategoryId = topExpenseCats.first().id,
+            investmentCategoryId = categoryRepo.systemLeaf("EXPENSE", "Inversiones", "Inversión"),
             creditAccountId = creditId,
             debitAccountId = debitId,
             savingsAccountId = savingsId,
@@ -123,6 +123,9 @@ fun seedDemoTransactions(db: FinanzenDb, today: LocalDate) {
                 year++
             }
         }
+        // La suscripción de ejemplo se crea con su subcategoría de gasto ("Streaming"); la regla de la
+        // app la pasa a la de sistema, igual que hace addSubscription con las reales.
+        enforceSystemCategories(db)
     }
 }
 

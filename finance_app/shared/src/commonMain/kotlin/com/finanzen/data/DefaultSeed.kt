@@ -6,7 +6,6 @@ import com.finanzen.platform.systemCountryCode
 private const val KEY_SEEDED = "seeded"
 private const val KEY_CURRENCIES_EXPANDED = "currencies_expanded"
 private const val KEY_SYSTEM_CATEGORIES_ENSURED = "system_categories_ensured"
-private const val KEY_LEGACY_SYSTEM_CATEGORIES_FIXED = "legacy_system_categories_fixed_v2"
 private const val KEY_CONTRIBUTION_NOTES_PREFIXED = "contribution_notes_prefixed_v1"
 
 /** Nombres de categorías raíz gestionadas por el sistema (sembradas más abajo) — no seleccionables
@@ -89,7 +88,7 @@ fun seedIfEmpty(db: FinanzenDb) {
     }
     expandCurrenciesIfNeeded(db)
     ensureSystemCategoriesExist(db)
-    reassignLegacySystemCategories(db)
+    enforceSystemCategories(db)
     prefixLegacyContributionNotes(db)
 }
 
@@ -137,13 +136,13 @@ private fun ensureSystemCategoriesExist(db: FinanzenDb) {
 }
 
 /**
- * Corrige, una sola vez, inversiones/suscripciones (y sus transacciones de aporte/retiro/cobro) que
- * hayan quedado con una categoría elegida a mano por un formulario viejo, antes de que
- * addInvestment/addSubscription empezaran a forzar siempre la categoría de sistema. La regla no
- * admite excepciones por fila, así que es un UPDATE masivo, no una iteración condicional.
+ * Inversiones/suscripciones (y sus aportes, retiros y cobros) llevan siempre la categoría de sistema:
+ * de eso dependen Movimientos, Calendario, Tendencias y el cierre del mes. La regla no admite
+ * excepciones por fila, así que son UPDATE masivos e idempotentes (solo tocan filas mal
+ * clasificadas). Corre en cada arranque y tras sembrar datos de ejemplo: antes era de una sola vez
+ * y no alcanzaba a los datos de ejemplo cargados después, que guardaban la primera categoría de gasto.
  */
-private fun reassignLegacySystemCategories(db: FinanzenDb) {
-    if (db.settingQueries.get(KEY_LEGACY_SYSTEM_CATEGORIES_FIXED).executeAsOneOrNull() != null) return
+internal fun enforceSystemCategories(db: FinanzenDb) {
     db.transaction {
         val investmentsCategoryId = systemCategoryLeaf(db, "EXPENSE", "Inversiones", "Inversión")
         db.investmentQueries.reassignCategory(investmentsCategoryId)
@@ -153,8 +152,6 @@ private fun reassignLegacySystemCategories(db: FinanzenDb) {
         val subscriptionsCategoryId = systemCategoryLeaf(db, "EXPENSE", "Suscripciones", "Suscripción")
         db.subscriptionQueries.reassignCategory(subscriptionsCategoryId)
         db.transactionQueries.reassignSubscriptionCategory(subscriptionsCategoryId)
-
-        db.settingQueries.put(KEY_LEGACY_SYSTEM_CATEGORIES_FIXED, "true")
     }
 }
 

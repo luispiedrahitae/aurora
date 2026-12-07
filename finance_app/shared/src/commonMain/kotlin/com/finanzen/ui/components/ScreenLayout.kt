@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -28,9 +29,13 @@ fun ScreenList(
     state: LazyListState = rememberLazyListState(),
     gap: Dp = LocalSpacing.current.xl,
     bottomPadding: Dp = 24.dp,
+    revealTop: Boolean = false,
     content: LazyListScope.() -> Unit,
 ) {
     val spacing = LocalSpacing.current
+    // Un ítem insertado arriba (la ayuda del botón (i)) quedaba fuera de vista: LazyColumn conserva
+    // el primer ítem visible por su key. Al pasar [revealTop] a true se vuelve al inicio para verlo.
+    LaunchedEffect(revealTop) { if (revealTop) state.animateScrollToItem(0) }
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = state,
