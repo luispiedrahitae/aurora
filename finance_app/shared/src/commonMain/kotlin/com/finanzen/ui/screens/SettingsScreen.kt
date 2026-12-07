@@ -75,7 +75,7 @@ fun SettingsScreen(
                 FinanceCard(Modifier.fillMaxWidth()) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            "Botones, selección y barras de progreso. Ahora: ${accent.label}.",
+                            "Ahora: ${accent.label}.",
                             style = LocalSageType.current.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

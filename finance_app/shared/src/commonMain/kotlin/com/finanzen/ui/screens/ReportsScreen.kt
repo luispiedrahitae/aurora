@@ -52,7 +52,8 @@ fun ReportsScreen(
     val mode by vm.mode.collectAsState()
     val month by vm.month.collectAsState()
     val year by vm.year.collectAsState()
-    val periodLabel = vm.periodLabel()
+    // A mitad de frase: "diciembre de 2026", no "Diciembre 2026" (el PDF conserva la forma de título).
+    val periodLabel = vm.periodLabel().replaceFirstChar { it.lowercase() }.replace(Regex(" (\\d{4})$"), " de $1")
 
     Column(Modifier.fillMaxSize()) {
         SubScreenHeader(title = "Reportes", onBack = onBack)

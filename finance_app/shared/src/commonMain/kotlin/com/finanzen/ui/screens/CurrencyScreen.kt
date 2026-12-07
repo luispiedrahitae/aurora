@@ -90,7 +90,7 @@ fun CurrencyScreen(
                             searchPredicate = { c, q -> c.code.contains(q, ignoreCase = true) || c.name.contains(q, ignoreCase = true) },
                         )
                         Text(
-                            "Sage usa una sola moneda. Cambiarla re-etiqueta tus montos sin convertirlos.",
+                            "Sage usa una sola moneda. Si la cambias, tus montos no se convierten: solo cambia el símbolo.",
                             style = LocalSageType.current.caption,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

@@ -153,7 +153,7 @@ private fun AverageCard(data: TrendsData) {
     FinanceCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Overline("Gasto diario promedio")
+                Overline("Gastas al día, en promedio")
                 MoneyText(data.averageDailyMinor, data.currency, style = LocalSageType.current.amountLg)
             }
             AverageDelta(data)
@@ -164,7 +164,7 @@ private fun AverageCard(data: TrendsData) {
                 color = finance.expense,
                 reference = toAxis(data.barAverageMinor),
             )
-            Caption("${scale.unit} ${data.currency} por $per, sin pagos recurrentes. Línea punteada: promedio.".trim())
+            Caption("${scale.unit} ${data.currency} por $per, sin contar suscripciones ni cuotas. La línea punteada es el promedio.".trim())
         }
     }
 }
@@ -195,14 +195,14 @@ private fun SplitCard(data: TrendsData) {
             }
             StackedBar(
                 segments = listOf(BarSegment(split.recurringMinor.toFloat(), recurringColor), BarSegment(split.oneOffMinor.toFloat(), finance.expense)),
-                contentDescription = "${formatPercent(split.recurringFraction.toDouble(), 0)} del gasto es recurrente y " +
-                    "${formatPercent(1.0 - split.recurringFraction, 0)} puntual",
+                contentDescription = "${formatPercent(split.recurringFraction.toDouble(), 0)} del gasto es fijo y " +
+                    "${formatPercent(1.0 - split.recurringFraction, 0)} del día a día",
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Rótulo corto arriba y el conteo junto al %: con el conteo en el rótulo, "Puntuales ·
                 // 125 movimientos" pasaba a dos líneas y descuadraba los montos de las dos columnas.
                 SplitStat(
-                    "Recurrentes",
+                    "Fijos",
                     countLabel(split.recurringCount, "pago", "pagos"),
                     split.recurringMinor,
                     split.recurringFraction.toDouble(),
@@ -211,8 +211,8 @@ private fun SplitCard(data: TrendsData) {
                     Modifier.weight(1f),
                 )
                 SplitStat(
-                    "Puntuales",
-                    countLabel(split.oneOffCount, "movimiento", "movimientos"),
+                    "Del día a día",
+                    countLabel(split.oneOffCount, "gasto", "gastos"),
                     split.oneOffMinor,
                     1.0 - split.recurringFraction,
                     data.currency,

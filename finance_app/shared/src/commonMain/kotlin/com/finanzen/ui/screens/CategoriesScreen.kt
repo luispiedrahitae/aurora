@@ -121,7 +121,7 @@ fun CategoriesScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             SageButton(
-                                "Añadir",
+                                "Agregar",
                                 onClick = {
                                     vm.add(name, kind, parentId = null)
                                     name = ""
@@ -336,7 +336,7 @@ private fun CategoryDialogs(
         is CategoryEdit.AddSub -> NameDialog(
             title = "Nueva subcategoría en ${e.parent.name}",
             initial = "",
-            confirmLabel = "Añadir",
+            confirmLabel = "Agregar",
             siblings = categories.filter { it.parentId == e.parent.id },
             onConfirm = {
                 vm.add(it, e.parent.kind, parentId = e.parent.id)

@@ -422,3 +422,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
     Inicio decía "Costo de este período" (ahora "Lo que pagas este mes/año").
   - Para T3: "Debes en tarjetas -$61.357" y "Deuda -$X" son doble negativo; "Close sheet" en inglés
     para TalkBack; la tarjeta de un fondo muestra "Inicial" ($100) mientras arriba dice $92.300.
+- **Segunda pasada en el celular (2026-12-07):** textos que faltaban en Tendencias ("Gastas al día,
+  en promedio", "Fijos / Del día a día"), Reportes (mes a mitad de frase: "diciembre de 2026"; el PDF
+  conserva "Diciembre 2026"), Moneda, Apariencia y "Añadir" → "Agregar". "Al vencer ≈" verificado en
+  una línea. Para T4: Tendencias cuenta el aporte al fondo como gasto fijo ("Inversiones $60.000"),
+  lo que el modelo de cierre del mes debe excluir.

@@ -365,7 +365,7 @@ fun TransactionFormScreen(
                             }
                         }
                         // Revelación inline (no un diálogo aparte) — mismo patrón que Sage.dc.html:
-                        // el "+" se reemplaza por un campo "Nombre" + botón "Añadir" dentro del formulario.
+                        // el "+" se reemplaza por un campo "Nombre" + botón "Agregar" dentro del formulario.
                         if (showAddSubcategory) {
                             Row(
                                 verticalAlignment = Alignment.Bottom,
@@ -379,7 +379,7 @@ fun TransactionFormScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 SageButton(
-                                    "Añadir",
+                                    "Agregar",
                                     onClick = {
                                         selectedCategory?.id?.let { catId ->
                                             subcategoryId = vm.addSubcategory(newSubcategoryName, kind, catId)
