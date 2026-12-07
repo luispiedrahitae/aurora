@@ -7,6 +7,13 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
+// iOS solo se compila en un Mac (CI `ios` en macos-14) o pidiéndolo con `-Pfinanzen.ios=true`.
+// En Windows el foco es Android, y Smart App Control bloquea la DLL sin firmar que Kotlin/Native
+// extrae al compilar (ver docs/REDESIGN_PROGRESS.md, 2026-12-07). El código de iosMain no se toca.
+val buildIos =
+    System.getProperty("os.name").startsWith("Mac") ||
+        providers.gradleProperty("finanzen.ios").orNull == "true"
+
 kotlin {
     jvmToolchain(17)
 
@@ -21,10 +28,12 @@ kotlin {
 
     jvm("desktop")
 
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.binaries.framework {
-            baseName = "Shared"
-            isStatic = true
+    if (buildIos) {
+        listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+            target.binaries.framework {
+                baseName = "Shared"
+                isStatic = true
+            }
         }
     }
 
@@ -73,8 +82,10 @@ kotlin {
             }
         }
 
-        iosMain.dependencies {
-            implementation(libs.sqldelight.driver.native)
+        if (buildIos) {
+            iosMain.dependencies {
+                implementation(libs.sqldelight.driver.native)
+            }
         }
     }
 }

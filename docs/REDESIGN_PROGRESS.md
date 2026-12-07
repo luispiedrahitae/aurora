@@ -372,3 +372,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 - Build: `checkQuality` + `:androidApp:assembleDebug` en verde **saltando
   `:shared:compileKotlinIosSimulatorArm64`**: desde hoy Windows (Application Control) bloquea
   `orgjetbrainskotlinbackendkonanenvstubs.dll` de Kotlin/Native en este PC. No es del código; iOS lo valida CI.
+- Causa: **Smart App Control** pasó de evaluación a *Encendido* en el reinicio del 2026-12-07 10:37
+  (estado 1 en `HKLM\...\CI\Policy`; cero bloqueos antes de hoy). Bloquea la DLL sin firmar que
+  Kotlin/Native extrae en cada compilación, y también los `python.exe` que lanza `uv` desde su caché.
+  No admite excepciones. Se dejó encendido.
+- Decisión: solo se monta Android. `shared/build.gradle.kts` declara `iosArm64`/`iosSimulatorArm64`
+  únicamente en un Mac o con `-Pfinanzen.ios=true`; el código de `iosMain` sigue igual y el job `ios`
+  de CI (macos-14) no cambia. Ya no hace falta `-x :shared:compileKotlinIosSimulatorArm64`.
