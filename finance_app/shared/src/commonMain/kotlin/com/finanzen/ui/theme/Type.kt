@@ -25,7 +25,8 @@ private const val TNUM = "tnum"
  * Estilos de texto del design system Sage (ver `docs/DESIGN.md`). Son los únicos tamaños permitidos:
  * las pantallas eligen un rol, nunca un `fontSize` suelto.
  *
- * - Títulos de pantalla y de sección en Caprasimo (la identidad de Sage).
+ * - Títulos de pantalla y de sección en Caprasimo (la identidad de Sage), y [action]: el texto del
+ *   botón flotante, Caprasimo a 16 sp (Caprasimo es pesada; a 20 compite con los títulos de sección).
  * - Todo lo demás en IBM Plex Sans con cifras tabulares; datos de ejes en IBM Plex Mono.
  */
 @Immutable
@@ -34,6 +35,7 @@ data class SageTextStyles(
     val titleSection: TextStyle,
     val titleTopBar: TextStyle,
     val titleCard: TextStyle,
+    val action: TextStyle,
     val body: TextStyle,
     val bodySmall: TextStyle,
     val label: TextStyle,
@@ -89,6 +91,7 @@ fun sageTextStyles(): SageTextStyles {
         titleSection = display(20, 26),
         titleTopBar = display(20, 26),
         titleCard = sans(16, 22, FontWeight.SemiBold),
+        action = display(16, 22),
         body = sans(16, 24, FontWeight.Normal),
         bodySmall = sans(14, 20, FontWeight.Normal),
         label = sans(14, 20, FontWeight.Medium),

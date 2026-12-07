@@ -366,7 +366,7 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 ### Botones flotantes con texto (2026-12-07)
 
 - `AddFab` ahora recibe `text` (antes `showLabel`, sin uso): pastilla de 56 dp con "+" y una palabra
-  de lo que crea, en la fuente de títulos (`titleSection`, Caprasimo; alto fijo 56 dp). Movimientos → "+ Movimiento", Cuentas → "+ Cuenta", Presupuestos → "+ Presupuesto",
+  de lo que crea, en la fuente de títulos con el token nuevo `action` (Caprasimo 16 sp: entre el cuerpo y el título de sección para no competir con él; alto fijo 56 dp). Movimientos → "+ Movimiento", Cuentas → "+ Cuenta", Presupuestos → "+ Presupuesto",
   Fondos → "+ Fondo", Suscripciones → "+ Suscripción". TalkBack sigue leyendo la descripción completa
   (`label`, p. ej. "Nuevo fondo, aportar, retirar o cerrar"). Las listas ya reservan `FabClearance` (96 dp).
 - Build: `checkQuality` + `:androidApp:assembleDebug` en verde **saltando

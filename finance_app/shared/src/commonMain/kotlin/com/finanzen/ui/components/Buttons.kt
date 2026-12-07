@@ -104,7 +104,7 @@ private fun ButtonContent(text: String, icon: Painter?) {
 
 /**
  * Botón flotante de captura rápida: pastilla de 56 dp de alto con "+" y, si se da [text], el texto
- * corto de lo que crea ("Fondo", "Movimiento") en la fuente de títulos (`titleSection`); sin [text]
+ * corto de lo que crea ("Fondo", "Movimiento") en la fuente de títulos (`action`); sin [text]
  * queda el círculo solo con "+". [label] es siempre la descripción accesible completa.
  */
 @Composable
@@ -130,7 +130,7 @@ fun AddFab(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, te
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(LucideIcons.Plus, null, modifier = Modifier.size(24.dp))
-            Text(text, style = LocalSageType.current.titleSection)
+            Text(text, style = LocalSageType.current.action)
         }
     }
 }
