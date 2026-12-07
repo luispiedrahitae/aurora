@@ -269,7 +269,9 @@ class InvestmentsViewModel(
         }
     }
 
-    fun deleteInvestment(id: Long) = investRepo.delete(id)
+    /** Borrar desde el formulario del fondo: igual que [deletePermanently]. Antes borraba solo el
+     * fondo y sus aportes quedaban sueltos (sin investmentId), contados como gasto en "Inversiones". */
+    fun deleteInvestment(id: Long) = deletePermanently(id)
 
     /** Archiva (abierta o cerrada). Una periódica archivada no recibe aportes automáticos; al
      * restaurarla, el catch-up registra los que faltaron. */

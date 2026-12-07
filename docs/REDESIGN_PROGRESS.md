@@ -499,3 +499,12 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   desglose. Lo usan Inicio y Análisis (mismo componente). Build verde; falta verlo en el celular.
 - **Pendiente de T4:** ver en el celular todo lo de esta tarde desde la meta de ahorro en adelante
   (adb quedó "unauthorized": hay que aceptar la depuración USB en el teléfono).
+- **Bug: "Inversiones" aparecía en Gastos por categoría (2026-12-07).** Un aporte sin fondo
+  (`investmentId = null`) vuelve a contar como gasto. Dos causas: (1) `TransactionRepository.update`
+  borraba siempre `investmentId`, `subscriptionId` e `installmentPlanId`, así que editar y guardar un
+  aporte, un cobro de suscripción o una cuota los desvinculaba; ahora se conservan mientras no cambie
+  el tipo. (2) "Eliminar fondo" desde su formulario borraba solo el fondo y dejaba sus aportes
+  sueltos; ahora hace lo mismo que el borrado desde Archivados (también sus movimientos), y el aviso
+  lo dice. Prueba `MovementLinksTest` (3; las 2 de los bugs fallaban antes del arreglo). Los aportes
+  que ya quedaron sueltos en el celular no se pueden volver a enlazar solos: queda para decidir con
+  el usuario.

@@ -43,6 +43,11 @@ class TransactionRepository(private val db: FinanzenDb) {
         subscriptionId = subscriptionId,
     )
 
+    /**
+     * Edición desde el formulario. Conserva el vínculo con su fondo, suscripción o plan de cuotas
+     * mientras el tipo no cambie: antes los borraba, y un aporte editado volvía a contar como gasto
+     * en "Inversiones". Si cambia el tipo (un aporte pasado a ingreso), ya no es ese movimiento y se suelta.
+     */
     fun update(
         id: Long,
         accountId: Long,
@@ -52,20 +57,23 @@ class TransactionRepository(private val db: FinanzenDb) {
         epochDay: Long,
         note: String,
         kind: String,
-    ) = db.transactionQueries.update(
-        accountId = accountId,
-        categoryId = categoryId,
-        amountMinor = amountMinor,
-        currency = currency,
-        date = epochDay,
-        note = note,
-        kind = kind,
-        transferAccountId = null,
-        installmentPlanId = null,
-        investmentId = null,
-        subscriptionId = null,
-        id = id,
-    )
+    ) {
+        val linked = byId(id)?.takeIf { it.kind == kind }
+        db.transactionQueries.update(
+            accountId = accountId,
+            categoryId = categoryId,
+            amountMinor = amountMinor,
+            currency = currency,
+            date = epochDay,
+            note = note,
+            kind = kind,
+            transferAccountId = null,
+            installmentPlanId = linked?.installmentPlanId,
+            investmentId = linked?.investmentId,
+            subscriptionId = linked?.subscriptionId,
+            id = id,
+        )
+    }
 
     /** Transferencia: una fila kind=TRANSFER, origen=accountId, destino=transferAccountId. Categoría
      * de sistema "Transferencias/Transferencia entre cuentas" (ver DefaultSeed.kt) — no es un

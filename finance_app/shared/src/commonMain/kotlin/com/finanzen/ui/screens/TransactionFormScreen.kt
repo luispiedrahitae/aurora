@@ -677,7 +677,7 @@ fun TransactionFormScreen(
                 } else if (editingInvestment != null) {
                     TextButton(
                         onClick = {
-                            confirmDelete = "este fondo" to {
+                            confirmDelete = FUND_DELETE_TARGET to {
                                 invVm.deleteInvestment(editingInvestment.id)
                                 onDismiss()
                             }
@@ -712,7 +712,8 @@ fun TransactionFormScreen(
     confirmDelete?.let { (what, delete) ->
         ConfirmDialog(
             title = "¿Eliminar $what?",
-            body = "No se puede recuperar.",
+            // Mismo aviso que el borrado desde Archivados: el fondo se lleva sus movimientos.
+            body = if (what == FUND_DELETE_TARGET) "También se borran sus aportes y retiros de Movimientos. No se puede recuperar." else "No se puede recuperar.",
             onConfirm = {
                 confirmDelete = null
                 delete()
@@ -741,6 +742,9 @@ private fun LabeledNumberField(label: String, value: String, onValueChange: (Str
 
 private const val AMOUNT_ERROR = "Escribe un monto mayor que 0."
 private const val NAME_ERROR = "Escribe un nombre."
+
+/** Qué se borra en el diálogo de confirmación cuando es un fondo (su aviso menciona los movimientos). */
+private const val FUND_DELETE_TARGET = "este fondo"
 private const val CATEGORY_ERROR = "Elige una categoría."
 private const val SUBCATEGORY_ERROR = "Elige una subcategoría."
 private const val RECURRENCE_ERROR = "Revisa cada cuánto se repite."
