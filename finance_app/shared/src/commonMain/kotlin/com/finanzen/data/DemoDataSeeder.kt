@@ -89,9 +89,10 @@ fun seedDemoTransactions(db: FinanzenDb, today: LocalDate) {
         val creditId = accountRepo.add("Tarjeta de Crédito", "CREDIT", currency)
         val accountIds = listOf(cashAccount.id, debitId, savingsId)
 
-        val topExpenseCats = categoryRepo.byKind("EXPENSE").filter { it.parentId == null }
+        // Sin las categorías de la app: un gasto al azar en "Inversiones" sin fondo contaba como gasto.
+        val topExpenseCats = categoryRepo.byKind("EXPENSE").filter { it.parentId == null && it.name !in RESERVED_CATEGORY_NAMES }
         val expenseChoices = buildChoices(categoryRepo, topExpenseCats, EXPENSE_SUBCATEGORIES, "EXPENSE")
-        val incomeChoices = buildChoices(categoryRepo, categoryRepo.byKind("INCOME").filter { it.parentId == null }, INCOME_SUBCATEGORIES, "INCOME")
+        val incomeChoices = buildChoices(categoryRepo, categoryRepo.byKind("INCOME").filter { it.parentId == null && it.name !in RESERVED_CATEGORY_NAMES }, INCOME_SUBCATEGORIES, "INCOME")
 
         val todayEpochDay = today.toEpochDays()
         seedRecurringInstruments(

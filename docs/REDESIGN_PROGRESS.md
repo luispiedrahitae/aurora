@@ -508,3 +508,9 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   lo dice. Prueba `MovementLinksTest` (3; las 2 de los bugs fallaban antes del arreglo). Los aportes
   que ya quedaron sueltos en el celular no se pueden volver a enlazar solos: queda para decidir con
   el usuario.
+- **Bug: los datos de ejemplo creaban gastos en categorías de la app (2026-12-07).** Esta es la causa
+  del "Inversiones" que se ve en el celular. `seedDemoTransactions` sorteaba los gastos al azar entre
+  todas las categorías de gasto, Inversiones y Suscripciones incluidas, y así dejaba 37 movimientos
+  sin fondo ni suscripción. Ahora excluye `RESERVED_CATEGORY_NAMES`. Prueba `DemoDataCategoriesTest`
+  (fallaba con 37). Los movimientos ya creados en el celular siguen ahí: se arreglan volviendo a
+  cargar los datos de ejemplo (decisión del usuario).
