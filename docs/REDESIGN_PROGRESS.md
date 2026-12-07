@@ -433,3 +433,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   - La actividad de Android fija el idioma en español (`attachBaseContext`): con el celular en inglés,
     TalkBack decía "Close sheet" y el selector de fecha y el aviso de huella salían en inglés.
     Verificado: ahora dice "Cerrar hoja".
+- **T3, ocultar montos en toda la app (2026-12-07):** el ojo del Resumen ahora tapa las cifras de
+  todas las pantallas (`App()` provee `MoneyFormat(masked)`). Con los montos ocultos: color neutro
+  (el rojo o verde delataba el signo), TalkBack dice "Monto oculto" y el eje del gráfico de
+  Tendencias no rotula cifras. Los campos donde se escribe un monto siguen mostrando lo que se
+  teclea. Verificado en Cuentas.

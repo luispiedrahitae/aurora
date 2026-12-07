@@ -159,7 +159,12 @@ private fun AverageCard(data: TrendsData) {
             AverageDelta(data)
             BarChart(
                 bars = data.bars.map { BarDatum(toAxis(it.expenseMinor), it.axisLabel) },
-                yTicks = niceTicks(maxMajor / scale.divisor).map { AxisTick(it, if (it % 1.0 == 0.0) it.toLong().toString() else formatDecimal(it)) },
+                // Con "Ocultar montos" el eje no rotula cifras: delataría los montos que se tapan.
+                yTicks = if (money.masked) {
+                    emptyList()
+                } else {
+                    niceTicks(maxMajor / scale.divisor).map { AxisTick(it, if (it % 1.0 == 0.0) it.toLong().toString() else formatDecimal(it)) }
+                },
                 contentDescription = description,
                 color = finance.expense,
                 reference = toAxis(data.barAverageMinor),

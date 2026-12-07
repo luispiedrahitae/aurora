@@ -438,13 +438,13 @@ private fun AccountRow(
                             Column(horizontalAlignment = Alignment.End) {
                                 FitText(
                                     // En crédito, "Deuda" debajo ya dice el sentido: sin "-".
-                                    fmt.format(if (isCredit) abs(balanceMinor) else balanceMinor, account.currency),
+                                    fmt.format(shownBalance(isCredit, balanceMinor), account.currency),
                                     style = LocalSageType.current.amountMd,
-                                    color = if (balanceMinor < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface,
+                                    color = if (balanceMinor < 0 && !fmt.masked) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // "Saldo" bajo cada monto era ruido; en crédito sí aclara que es deuda.
                                 if (isCredit) {
-                                    Text(if (balanceMinor > 0) "A favor" else "Deuda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(balanceCaption(true, balanceMinor), style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -475,12 +475,8 @@ private fun AccountRow(
                             installmentIndex = if (isCredit) remember(movements) { AccountsViewModel.installmentIndexByTransaction(movements) } else emptyMap(),
                         ) {
                             MovementSummaryRow(
-                                when {
-                                    !isCredit -> "Saldo"
-                                    balanceMinor > 0 -> "A favor"
-                                    else -> "Deuda"
-                                },
-                                if (isCredit) abs(balanceMinor) else balanceMinor,
+                                balanceCaption(isCredit, balanceMinor),
+                                shownBalance(isCredit, balanceMinor),
                                 account.currency,
                                 colorOverride = balanceColor(balanceMinor),
                                 signed = false,
@@ -654,18 +650,14 @@ private fun ArchivedAccountRow(
                 Column(horizontalAlignment = Alignment.End) {
                     val isCredit = account.type == "CREDIT"
                     FitText(
-                        fmt.format(if (isCredit) abs(balanceMinor) else balanceMinor, account.currency),
+                        fmt.format(shownBalance(isCredit, balanceMinor), account.currency),
                         // Sage.dc.html: la fila archivada no es negrita, a diferencia de la activa —
                         // Body Regular (sin peso extra) ya es el estilo por defecto para dinero no destacado.
                         style = MaterialTheme.typography.bodyLarge,
                         color = balanceColor(balanceMinor),
                     )
                     Text(
-                        when {
-                            !isCredit -> "Saldo"
-                            balanceMinor > 0 -> "A favor"
-                            else -> "Deuda"
-                        },
+                        balanceCaption(isCredit, balanceMinor),
                         style = LocalSageType.current.caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -937,6 +929,15 @@ private fun NumberField(value: String, label: String, placeholder: String, maxLe
         error = error,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
+}
+
+/** En crédito, la etiqueta ("Deuda"/"A favor") ya dice el sentido: el monto va sin "-". */
+private fun shownBalance(isCredit: Boolean, balanceMinor: Long): Long = if (isCredit) abs(balanceMinor) else balanceMinor
+
+private fun balanceCaption(isCredit: Boolean, balanceMinor: Long): String = when {
+    !isCredit -> "Saldo"
+    balanceMinor > 0 -> "A favor"
+    else -> "Deuda"
 }
 
 private const val DAY_ERROR = "Elige un día entre 1 y 31"

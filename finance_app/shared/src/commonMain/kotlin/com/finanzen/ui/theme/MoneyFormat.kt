@@ -14,7 +14,7 @@ import com.finanzen.domain.SymbolPosition
 data class MoneyFormat(
     val position: SymbolPosition = SymbolPosition.PREFIX,
     val currencies: Map<String, Currency> = emptyMap(),
-    /** "Ocultar montos" del Resumen: todo monto formateado con esta instancia sale como [MASKED_AMOUNT]. */
+    /** "Ocultar montos" (ojo del Resumen, para toda la app): todo monto formateado sale como [MASKED_AMOUNT]. */
     val masked: Boolean = false,
 ) {
     fun format(amountMinor: Long, currency: String, signed: Boolean = false, decimals: Int? = null): String {

@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +42,17 @@ fun MoneyText(
     colorOverride: Color? = null,
     textAlign: TextAlign? = null,
 ) {
-    val color = colorOverride ?: if (signed) balanceColor(amountMinor) else MaterialTheme.colorScheme.onSurface
+    // Con "Ocultar montos", el rojo o verde delataría el signo de la cifra tapada.
+    val color = if (LocalMoneyFormat.current.masked) {
+        MaterialTheme.colorScheme.onSurface
+    } else {
+        colorOverride ?: if (signed) balanceColor(amountMinor) else MaterialTheme.colorScheme.onSurface
+    }
     // El símbolo y su posición ($ antes/después/ninguno) los aporta el formato global.
     val text = LocalMoneyFormat.current.format(amountMinor, currency, signed)
-    FitText(text, modifier = modifier, style = style, fontWeight = fontWeight, color = color, textAlign = textAlign)
+    // TalkBack leería "asterisco" seis veces; como en el Resumen, dice "Monto oculto".
+    val a11y = if (LocalMoneyFormat.current.masked) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier
+    FitText(text, modifier = modifier.then(a11y), style = style, fontWeight = fontWeight, color = color, textAlign = textAlign)
 }
 
 /**
@@ -90,6 +99,7 @@ private const val FIT_MIN_SCALE = 0.6f
 fun balanceColor(amountMinor: Long): Color {
     val finance = LocalFinanceColors.current
     return when {
+        LocalMoneyFormat.current.masked -> MaterialTheme.colorScheme.onSurface
         amountMinor > 0 -> finance.income
         amountMinor < 0 -> finance.expense
         else -> MaterialTheme.colorScheme.onSurface

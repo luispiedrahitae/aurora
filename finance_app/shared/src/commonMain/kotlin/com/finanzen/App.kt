@@ -25,9 +25,12 @@ fun App() {
     val symbolPos by settingsVm.symbolPosition.collectAsState()
     val baseCurrency by settingsVm.baseCurrency.collectAsState()
     val reduceMotion by settingsVm.reduceMotion.collectAsState()
+    val hideAmounts by settingsVm.hideAmounts.collectAsState()
     // Formato de moneda global (símbolo desde Currency.symbol + posición elegida) para toda la app.
-    val moneyFormat = remember(symbolPos, settingsVm.currencies) {
-        MoneyFormat(symbolPos, settingsVm.currencies.associateBy { it.code })
+    // "Ocultar montos" (ojo del Resumen) aplica a toda la app, no solo al Resumen. Los campos de
+    // monto no pasan por format(), así que al escribir se sigue viendo la cifra.
+    val moneyFormat = remember(symbolPos, settingsVm.currencies, hideAmounts) {
+        MoneyFormat(symbolPos, settingsVm.currencies.associateBy { it.code }, masked = hideAmounts)
     }
     // Convención de fecha (orden + idioma de mes) derivada de la moneda base, para toda la app.
     val dateLocale = remember(baseCurrency) {

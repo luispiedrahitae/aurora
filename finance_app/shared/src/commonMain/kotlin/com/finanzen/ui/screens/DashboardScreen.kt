@@ -127,7 +127,7 @@ fun DashboardScreen(
                 onLabelClick = { vm.setYear(Clock.System.todayIn(TimeZone.currentSystemDefault()).year) },
             )
         }
-        // "Ocultar montos" tapa todas las cifras del Resumen, no solo el saldo y los totales.
+        // "Ocultar montos" ya viene de App(); se repite aquí para que el Resumen no dependa de eso.
         CompositionLocalProvider(LocalMoneyFormat provides fmt.copy(masked = hideAmounts)) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
