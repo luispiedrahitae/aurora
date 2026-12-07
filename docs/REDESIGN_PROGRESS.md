@@ -463,3 +463,7 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   - Efecto con tus datos: en 2026, los gastos pasan de "+550 % vs 2025" a "-4 %" y el ahorro de
     -165 % a 63 %, porque los aportes dejaron de contar como gasto. Verificado el diseño con los
     montos ocultos (no se cambió ese ajuste).
+- **T4, tarjeta de fondo (2026-12-07):** la cifra de un fondo abierto es "En el fondo" (aportes −
+  retiros, la misma cuenta que "En tus fondos"), no el aporte inicial; el pie suma la fila "En el
+  fondo". El historial muestra los 3 movimientos más recientes y "Ver todos (N)" / "Ver menos".
+  Verificado en el celular.

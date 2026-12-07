@@ -568,14 +568,16 @@ private fun InvestmentItem(
                     FadeSection(!showHistory) {
                         Column(horizontalAlignment = Alignment.End) {
                             MoneyText(
-                                amountMinor = if (closed) yieldMinor else totals.initialMinor,
+                                // Abierto: lo que hay en el fondo (aportes − retiros), la misma cuenta que
+                                // "En tus fondos" arriba. Antes era el aporte inicial y no cuadraba.
+                                amountMinor = if (closed) yieldMinor else totals.contributedMinor - totals.withdrawnMinor,
                                 currency = investment.currency,
                                 style = LocalSageType.current.amountMd,
                                 signed = closed,
                                 colorOverride = if (closed) yieldColor else MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                if (closed) "Rendimiento" else "Inicial",
+                                if (closed) "Rendimiento" else "En el fondo",
                                 style = LocalSageType.current.caption,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -595,7 +597,11 @@ private fun InvestmentItem(
                     if (movements.isEmpty()) {
                         Text("Aún no hay aportes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    movements.forEach { tx ->
+                    // Con aporte automático el historial crece cada mes: los 3 últimos y "Ver todos".
+                    var showAll by remember { mutableStateOf(false) }
+                    val recent = remember(movements) { movements.sortedWith(compareByDescending<TransactionRow> { it.date }.thenByDescending { it.id }) }
+                    val shown = if (showAll) recent else recent.take(RECENT_MOVEMENTS)
+                    shown.forEach { tx ->
                         // Papelera visible en vez de "tocar la fila borra": en el resto de la app tocar
                         // una fila abre o edita, nunca elimina.
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -619,6 +625,11 @@ private fun InvestmentItem(
                             }
                         }
                     }
+                    if (recent.size > RECENT_MOVEMENTS) {
+                        Row(movementTextIndent()) {
+                            CardAction(if (showAll) "Ver menos" else "Ver todos (${recent.size})", onClick = { showAll = !showAll })
+                        }
+                    }
                     // Como el pie de la cuenta: divisor con sangría, un respiro y los totales pegados.
                     Column {
                         val indent = movementTextIndent()
@@ -631,6 +642,9 @@ private fun InvestmentItem(
                             MovementSummaryRow("Inicial", totals.initialMinor, investment.currency, colorOverride = ink, signed = false, modifier = indent)
                             MovementSummaryRow("Aportes", totals.contributedMinor - totals.initialMinor, investment.currency, colorOverride = ink, signed = false, modifier = indent)
                             MovementSummaryRow("Retirado", totals.withdrawnMinor, investment.currency, colorOverride = ink, signed = false, modifier = indent)
+                            if (!closed) {
+                                MovementSummaryRow("En el fondo", totals.contributedMinor - totals.withdrawnMinor, investment.currency, colorOverride = ink, signed = false, modifier = indent)
+                            }
                             if (closed) {
                                 MovementSummaryRow("Rendimiento", yieldMinor, investment.currency, colorOverride = yieldColor, modifier = indent, pct = yieldPct)
                             }
@@ -648,6 +662,9 @@ private fun InvestmentItem(
         }
     }
 }
+
+/** Movimientos que muestra el historial de un fondo antes de "Ver todos". */
+private const val RECENT_MOVEMENTS = 3
 
 /** Pie del historial de un plazo fijo, con las mismas filas que Inicial/Aportes/Retirado: lo que
  * recibirías al vencer y una línea de apoyo con vencimiento y tasa (o el aviso de atraso/vencido). */
