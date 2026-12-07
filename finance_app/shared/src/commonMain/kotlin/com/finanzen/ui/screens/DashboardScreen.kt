@@ -173,7 +173,8 @@ fun DashboardScreen(
                 }
                 item {
                     SubscriptionsSummaryRow(
-                        valueText = if (hideAmounts) MASK else fmt.format(-data.subscriptionCostMinor, data.currency, signed = true),
+                        yearly = mode == PeriodMode.YEAR,
+                        valueText = if (hideAmounts) MASK else fmt.format(data.subscriptionCostMinor, data.currency),
                         masked = hideAmounts,
                         onClick = onOpenSubscriptions,
                         modifier = Modifier.fillMaxWidth(),
@@ -343,18 +344,18 @@ private val KPI_FONT_SIZE = 20.sp
  * superficie/sombra de tarjeta) en vez del tratamiento "al ras" del handoff original.
  */
 @Composable
-private fun SubscriptionsSummaryRow(valueText: String, masked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SubscriptionsSummaryRow(valueText: String, masked: Boolean, yearly: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     FinanceCard(modifier = modifier, onClick = onClick, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         ListRow(
             title = "Suscripciones",
-            subtitle = "Costo de este período",
+            subtitle = if (yearly) "Lo que pagas este año" else "Lo que pagas este mes",
             leading = { IconAvatar(LucideIcons.Repeat) },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         valueText,
+                        // Precio de suscripciones: sin signo ni rojo, como en la pantalla de Suscripciones.
                         style = LocalSageType.current.amountMd,
-                        color = LocalFinanceColors.current.expense,
                         maxLines = 1,
                         modifier = if (masked) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier,
                     )

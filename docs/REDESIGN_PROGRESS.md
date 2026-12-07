@@ -412,3 +412,13 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   Copia de seguridad y Acerca de. Con esto T2 queda aplicada salvo los cambios que dependen de
   layout (estado de la meta de ahorro, "% vs año" en dinero, nombres de moneda en español), que
   pasan a T3/T4.
+- **Verificación en el celular (2026-12-07, con permiso):**
+  - B5, B2 y B3 comprobados en pantalla.
+  - B1 no se reproduce: después de cerrar la hoja de Fondos deslizándola y tocar enseguida, el
+    toque pasa. Queda cerrado como no reproducible; si vuelve a pasar, anotar los pasos.
+  - Arreglos encontrados en la pasada: plan sin empezar decía "Cuota 0 de 12" (ahora "Empieza el
+    12 dic."); "Al vencer tendrías ≈" se partía en dos líneas (vuelve a "Al vencer ≈"); el precio
+    de cada suscripción y el total de Inicio iban con "-" y en rojo (ahora sin signo, como el total);
+    Inicio decía "Costo de este período" (ahora "Lo que pagas este mes/año").
+  - Para T3: "Debes en tarjetas -$61.357" y "Deuda -$X" son doble negativo; "Close sheet" en inglés
+    para TalkBack; la tarjeta de un fondo muestra "Inicial" ($100) mientras arriba dice $92.300.

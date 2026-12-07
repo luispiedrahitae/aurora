@@ -518,6 +518,9 @@ private fun InvestmentItem(
     val status = when {
         plan != null && !closed && plan.isMatured(today) -> "Venció"
 
+        // Antes de la primera cuota decía "Cuota 0 de 12".
+        plan != null && !closed && plan.installmentsDue(today) == 0 -> "Empieza el ${formatDiaMes(plan.startEpochDay, dateLocale)}"
+
         plan != null && !closed -> "Cuota ${plan.installmentsDue(today)} de ${plan.termMonths}"
 
         investment.periodic == 1L && investment.nextContributionDate != null ->
@@ -646,7 +649,7 @@ private fun FixedTermSummary(plan: FundSchedule, contributedMinor: Long, currenc
     val finance = LocalFinanceColors.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     plan.projectedAtMaturityMinor()?.let {
-        MovementSummaryRow("Al vencer tendrías ≈", it, currency, colorOverride = MaterialTheme.colorScheme.onSurface, signed = false, modifier = indent)
+        MovementSummaryRow("Al vencer ≈", it, currency, colorOverride = MaterialTheme.colorScheme.onSurface, signed = false, modifier = indent)
     }
     val maturity = formatFechaCorta(plan.maturityEpochDay, dateLocale)
     val shortfall = plan.expectedContributedMinor(today) - contributedMinor

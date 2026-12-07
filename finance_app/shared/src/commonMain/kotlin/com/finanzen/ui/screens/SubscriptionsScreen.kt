@@ -46,7 +46,6 @@ import com.finanzen.ui.format.diaSemana
 import com.finanzen.ui.format.formatDiaMes
 import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalDateLocale
-import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.DashboardViewModel
@@ -230,11 +229,10 @@ private fun SubscriptionRow(sub: Subscription, subtitle: String, onClick: () -> 
                 onClick = onClick,
                 trailing = {
                     MoneyText(
-                        amountMinor = -sub.amountMinor,
+                        // Es un precio, no un movimiento: sin signo ni rojo, como el total de arriba.
+                        amountMinor = sub.amountMinor,
                         currency = sub.currency,
                         style = LocalSageType.current.amountMd,
-                        signed = true,
-                        colorOverride = LocalFinanceColors.current.expense,
                     )
                 },
             )
