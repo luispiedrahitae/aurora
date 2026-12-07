@@ -379,3 +379,12 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 - Decisión: solo se monta Android. `shared/build.gradle.kts` declara `iosArm64`/`iosSimulatorArm64`
   únicamente en un Mac o con `-Pfinanzen.ios=true`; el código de `iosMain` sigue igual y el job `ios`
   de CI (macos-14) no cambia. Ya no hace falta `-x :shared:compileKotlinIosSimulatorArm64`.
+
+### Revisión UI/UX y de textos (2026-12-07)
+
+- Recorrido completo con adb en el celular, con autorización solo para esta revisión. Se capturaron
+  23 pantallas y sus hojas, sin guardar, crear ni borrar nada (los saldos quedaron iguales). Análisis
+  en `docs/UX_REVIEW_2026-12.md`: reglas transversales, análisis por pantalla con textos
+  "Hoy → Propuesto", 5 bugs (B1–B5) y 6 decisiones pendientes.
+- Estado: **esperando aprobación** antes de aplicar las tandas T1 (bugs) → T2 (textos) →
+  T3 (coherencia) → T4 (layout).
