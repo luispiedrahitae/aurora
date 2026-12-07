@@ -1,16 +1,26 @@
 package com.finanzen.android
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import com.finanzen.App
+import java.util.Locale
 
 // FragmentActivity (no ComponentActivity) porque androidx.biometric.BiometricPrompt lo exige.
 class MainActivity : FragmentActivity() {
+    // La app solo está en español. Sin esto, con el celular en inglés, los textos de Material y de
+    // Android (TalkBack "Close sheet", selector de fecha, aviso de huella) salían en inglés.
+    override fun attachBaseContext(newBase: Context) {
+        val config = Configuration(newBase.resources.configuration).apply { setLocale(Locale.forLanguageTag("es")) }
+        super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestNotificationPermissionIfNeeded()

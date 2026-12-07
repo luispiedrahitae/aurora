@@ -115,6 +115,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.abs
 import kotlin.time.Clock
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -367,8 +368,9 @@ private fun AccountsSummary(cashMinor: Long, debtMinor: Long, currency: String) 
             MoneyText(cashMinor, currency, style = LocalSageType.current.amountHero)
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Debes en tarjetas", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MoneyText(debtMinor, currency, style = LocalSageType.current.amountMd, signed = true, colorOverride = if (debtMinor < 0) LocalFinanceColors.current.expense else null)
+                    // "Debes" ya dice el sentido: el monto va sin "-" (antes "Debes -$61.357", doble negativo).
+                    Text(if (debtMinor > 0) "A favor en tarjetas" else "Debes en tarjetas", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MoneyText(abs(debtMinor), currency, style = LocalSageType.current.amountMd, colorOverride = if (debtMinor < 0) LocalFinanceColors.current.expense else null)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Te queda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -435,13 +437,14 @@ private fun AccountRow(
                         FadeSection(!expanded) {
                             Column(horizontalAlignment = Alignment.End) {
                                 FitText(
-                                    fmt.format(balanceMinor, account.currency),
+                                    // En crédito, "Deuda" debajo ya dice el sentido: sin "-".
+                                    fmt.format(if (isCredit) abs(balanceMinor) else balanceMinor, account.currency),
                                     style = LocalSageType.current.amountMd,
                                     color = if (balanceMinor < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.onSurface,
                                 )
                                 // "Saldo" bajo cada monto era ruido; en crédito sí aclara que es deuda.
                                 if (isCredit) {
-                                    Text("Deuda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if (balanceMinor > 0) "A favor" else "Deuda", style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -472,8 +475,12 @@ private fun AccountRow(
                             installmentIndex = if (isCredit) remember(movements) { AccountsViewModel.installmentIndexByTransaction(movements) } else emptyMap(),
                         ) {
                             MovementSummaryRow(
-                                if (isCredit) "Deuda" else "Saldo",
-                                balanceMinor,
+                                when {
+                                    !isCredit -> "Saldo"
+                                    balanceMinor > 0 -> "A favor"
+                                    else -> "Deuda"
+                                },
+                                if (isCredit) abs(balanceMinor) else balanceMinor,
                                 account.currency,
                                 colorOverride = balanceColor(balanceMinor),
                                 signed = false,
@@ -645,15 +652,20 @@ private fun ArchivedAccountRow(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
+                    val isCredit = account.type == "CREDIT"
                     FitText(
-                        fmt.format(balanceMinor, account.currency),
+                        fmt.format(if (isCredit) abs(balanceMinor) else balanceMinor, account.currency),
                         // Sage.dc.html: la fila archivada no es negrita, a diferencia de la activa —
                         // Body Regular (sin peso extra) ya es el estilo por defecto para dinero no destacado.
                         style = MaterialTheme.typography.bodyLarge,
                         color = balanceColor(balanceMinor),
                     )
                     Text(
-                        if (account.type == "CREDIT") "Deuda" else "Saldo",
+                        when {
+                            !isCredit -> "Saldo"
+                            balanceMinor > 0 -> "A favor"
+                            else -> "Deuda"
+                        },
                         style = LocalSageType.current.caption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

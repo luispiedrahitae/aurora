@@ -427,3 +427,9 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   conserva "Diciembre 2026"), Moneda, Apariencia y "Añadir" → "Agregar". "Al vencer ≈" verificado en
   una línea. Para T4: Tendencias cuenta el aporte al fondo como gasto fijo ("Inversiones $60.000"),
   lo que el modelo de cierre del mes debe excluir.
+- **T3 (coherencia), primer bloque, 2026-12-07:**
+  - Deuda sin doble negativo: "Debes en tarjetas $X" y "Deuda $X" sin "-"; si la tarjeta queda con
+    saldo a favor dice "A favor".
+  - La actividad de Android fija el idioma en español (`attachBaseContext`): con el celular en inglés,
+    TalkBack decía "Close sheet" y el selector de fecha y el aviso de huella salían en inglés.
+    Verificado: ahora dice "Cerrar hoja".
