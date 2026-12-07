@@ -494,3 +494,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   (decisión mía: más coherente en esta pantalla que abrir otra hoja). Textos de la revisión: candado
   en lugar del chip "Fija", "La app las usa… No se pueden cambiar.", vacío de ingresos y aviso de
   borrado más corto. Build verde; falta verlo en el celular.
+- **T4, "Gastos por categoría" en una sola tarjeta (2026-12-07):** las filas van en una `GroupCard`
+  con divisores (antes una tarjeta por categoría). Tocar una fila con subcategorías sigue abriendo su
+  desglose. Lo usan Inicio y Análisis (mismo componente). Build verde; falta verlo en el celular.
+- **Pendiente de T4:** ver en el celular todo lo de esta tarde desde la meta de ahorro en adelante
+  (adb quedó "unauthorized": hay que aceptar la depuración USB en el teléfono).

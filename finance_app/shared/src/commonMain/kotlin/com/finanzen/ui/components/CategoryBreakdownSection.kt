@@ -46,8 +46,12 @@ fun CategoryBreakdownSection(spend: List<CategorySpend>, currency: String, modif
                 modifier = Modifier.padding(spacing.xl),
             )
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                spend.forEach { CategoryBreakdownRow(it, currency) }
+            // Una sola tarjeta con filas y divisores (antes una tarjeta por categoría: 8 bloques pesados).
+            GroupCard {
+                spend.forEachIndexed { index, item ->
+                    if (index > 0) RowDivider()
+                    CategoryBreakdownRow(item, currency)
+                }
             }
         }
     }
@@ -62,14 +66,8 @@ private fun CategoryBreakdownRow(spend: CategorySpend, currency: String) {
     val expandable = spend.subcategories.isNotEmpty()
     val spacing = LocalSpacing.current
 
-    FinanceCard(
-        modifier = Modifier.fillMaxWidth(),
-        onClick = if (expandable) ({ expanded = !expanded }) else null,
-        size = BentoTileSize.Small,
-        // Mismo tono que la tarjeta de la torta (BentoTileSize.Medium por defecto en
-        // CategoryDonutChart) — visualmente son parte del mismo bloque "Gastos por categoría".
-        color = MaterialTheme.colorScheme.surfaceContainer,
-    ) {
+    val rowModifier = if (expandable) Modifier.rowClickable({ expanded = !expanded }, label = if (expanded) "Contraer" else "Expandir") else Modifier
+    Box(rowModifier.fillMaxWidth().padding(vertical = spacing.md)) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(spacing.sm)) {
                 CategoryProgressRow(
