@@ -541,3 +541,6 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   montos pasa de la esquina a la fila de la cifra, centrado con ella y al ras del margen de la
   tarjeta. Es un círculo suave de 40 dp (superficie variante) con el ícono de 20 dp; el área táctil
   sigue siendo de 48 dp sin despegarlo del margen. Verificado en el celular.
+- **Ojo de "Tu saldo", más arriba (2026-12-07):** a pedido del usuario, el borde de arriba del círculo
+  queda a la altura de la etiqueta "Tu saldo" (antes iba centrado con la cifra y se veía bajo). La
+  etiqueta y la cifra van en una columna a su izquierda. Verificado en el celular.

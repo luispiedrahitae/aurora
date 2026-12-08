@@ -257,18 +257,20 @@ private fun BalanceHeroCard(
 
     FinanceCard(modifier = Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Overline("Tu saldo")
-            // El ojo va en la fila del saldo, centrado con la cifra y al ras del margen de la tarjeta: un
-            // botón redondo suave en vez de un ícono suelto en la esquina.
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AutoSizeText(
-                    text = balanceText,
-                    modifier = Modifier.weight(1f)
-                        .then(if (hidden) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier),
-                    maxFontSize = LocalSageType.current.amountHero.fontSize,
-                    color = heroColor,
-                    style = LocalSageType.current.amountHero,
-                )
+            // El ojo es un botón redondo suave al ras del margen de la tarjeta, con su borde de arriba a la
+            // altura de "Tu saldo"; la etiqueta y la cifra van a su izquierda.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+                    Overline("Tu saldo")
+                    AutoSizeText(
+                        text = balanceText,
+                        modifier = Modifier.fillMaxWidth()
+                            .then(if (hidden) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier),
+                        maxFontSize = LocalSageType.current.amountHero.fontSize,
+                        color = heroColor,
+                        style = LocalSageType.current.amountHero,
+                    )
+                }
                 // Se ve de 40 dp y se toca en 48 dp, sin que el área táctil lo despegue del margen.
                 Box(
                     Modifier.padding(start = spacing.sm).size(EYE_BUTTON_SIZE)
