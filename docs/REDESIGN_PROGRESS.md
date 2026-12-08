@@ -514,3 +514,9 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   sin fondo ni suscripción. Ahora excluye `RESERVED_CATEGORY_NAMES`. Prueba `DemoDataCategoriesTest`
   (fallaba con 37). Los movimientos ya creados en el celular siguen ahí: se arreglan volviendo a
   cargar los datos de ejemplo (decisión del usuario).
+- **Limpieza de gastos sueltos en Inversiones (2026-12-07, decidido por el usuario: borrar).**
+  `removeLooseInvestmentExpensesIfNeeded` corre una vez por instalación y borra los gastos de la
+  categoría Inversiones (padre o hija) sin fondo, suscripción ni cuotas y sin nota "Aporte:". Respeta
+  los aportes de fondos borrados porque llevan esa nota. Prueba `LooseInvestmentExpensesTest`.
+  Verificado en el celular: "Inversiones" ya no sale en Gastos por categoría y el Fondo indexado
+  conserva sus 25 movimientos.

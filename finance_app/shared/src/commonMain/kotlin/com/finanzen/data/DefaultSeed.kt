@@ -6,6 +6,7 @@ import com.finanzen.platform.systemCountryCode
 private const val KEY_SEEDED = "seeded"
 private const val KEY_CURRENCIES_EXPANDED = "currencies_expanded"
 private const val KEY_CURRENCY_NAMES_ES = "currency_names_es"
+private const val KEY_LOOSE_INVESTMENT_EXPENSES_REMOVED = "loose_investment_expenses_removed"
 private const val KEY_SYSTEM_CATEGORIES_ENSURED = "system_categories_ensured"
 private const val KEY_CONTRIBUTION_NOTES_PREFIXED = "contribution_notes_prefixed_v1"
 
@@ -89,6 +90,7 @@ fun seedIfEmpty(db: FinanzenDb) {
     }
     expandCurrenciesIfNeeded(db)
     renameCurrenciesToSpanishIfNeeded(db)
+    removeLooseInvestmentExpensesIfNeeded(db)
     ensureSystemCategoriesExist(db)
     enforceSystemCategories(db)
     prefixLegacyContributionNotes(db)
@@ -127,6 +129,19 @@ internal fun renameCurrenciesToSpanishIfNeeded(db: FinanzenDb) {
     db.transaction {
         WORLD_CURRENCIES.forEach { c -> db.currencyQueries.updateName(c.name, c.code) }
         db.settingQueries.put(KEY_CURRENCY_NAMES_ES, "true")
+    }
+}
+
+/**
+ * Una vez por instalación (dic-2026, pedido por el usuario): borra los gastos sueltos en
+ * "Inversiones" que dejaban los datos de ejemplo (ver `deleteLooseInvestmentExpenses`). Contaban
+ * como gasto aunque los aportes a fondos no lo son.
+ */
+internal fun removeLooseInvestmentExpensesIfNeeded(db: FinanzenDb) {
+    if (db.settingQueries.get(KEY_LOOSE_INVESTMENT_EXPENSES_REMOVED).executeAsOneOrNull() != null) return
+    db.transaction {
+        db.transactionQueries.deleteLooseInvestmentExpenses()
+        db.settingQueries.put(KEY_LOOSE_INVESTMENT_EXPENSES_REMOVED, "true")
     }
 }
 
