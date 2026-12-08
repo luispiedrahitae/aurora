@@ -12,12 +12,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.finanzen.ui.components.BadgeTone
 import com.finanzen.ui.components.FinanceCard
+import com.finanzen.ui.components.KpiDelta
 import com.finanzen.ui.components.MoneyText
 import com.finanzen.ui.components.Overline
 import com.finanzen.ui.components.RowDivider
+import com.finanzen.ui.components.SageBadge
 import com.finanzen.ui.format.PeriodMode
+import com.finanzen.ui.icons.LucideIcons
 import com.finanzen.ui.theme.LocalFinanceColors
+import com.finanzen.ui.theme.LocalMoneyFormat
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.DashboardData
 import kotlinx.datetime.LocalDate
@@ -62,20 +67,39 @@ private fun BreakdownStat(label: String, amountMinor: Long, currency: String, mo
  * cuentas, el mismo cambio que muestran las cuentas (tarjetas incluidas).
  */
 @Composable
-internal fun PeriodCloseCard(data: DashboardData, mode: PeriodMode, isCurrentPeriod: Boolean, modifier: Modifier = Modifier) {
+internal fun PeriodCloseCard(
+    data: DashboardData,
+    mode: PeriodMode,
+    isCurrentPeriod: Boolean,
+    modifier: Modifier = Modifier,
+    incomeDelta: KpiDelta? = null,
+    expenseDelta: KpiDelta? = null,
+) {
     val finance = LocalFinanceColors.current
     val unit = if (mode == PeriodMode.MONTH) "el mes" else "el año"
     FinanceCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline(if (isCurrentPeriod) "Cómo va $unit" else "Cómo cerró $unit")
             CloseLine("Ingresos", data.periodIncomeMinor, data.currency, finance.income)
+            incomeDelta?.let { DeltaBadge(it, data.currency) }
             CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense)
+            expenseDelta?.let { DeltaBadge(it, data.currency) }
             if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
             if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
             Column(Modifier.padding(top = 4.dp)) { RowDivider() }
             CloseLine("Cambio en tus cuentas", data.accountsChangeMinor, data.currency, emphasized = true)
         }
     }
+}
+
+/** Comparación con el periodo anterior bajo su línea ("+12 % vs 2025" o "$X más que en 2025"). */
+@Composable
+private fun DeltaBadge(delta: KpiDelta, currency: String) {
+    SageBadge(
+        deltaText(delta, LocalMoneyFormat.current, currency),
+        tone = if (delta.isGood) BadgeTone.Income else BadgeTone.Expense,
+        icon = if (delta.pct >= 0) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
+    )
 }
 
 @Composable

@@ -3,10 +3,8 @@ package com.finanzen.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,14 +28,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.finanzen.ui.components.AccountBalanceBars
 import com.finanzen.ui.components.AutoSizeText
-import com.finanzen.ui.components.BadgeTone
 import com.finanzen.ui.components.BentoTileSize
 import com.finanzen.ui.components.CategoryBreakdownSection
 import com.finanzen.ui.components.FinanceCard
-import com.finanzen.ui.components.FitText
 import com.finanzen.ui.components.IconAvatar
 import com.finanzen.ui.components.IncomeExpenseBarChart
 import com.finanzen.ui.components.KpiDelta
@@ -46,7 +41,6 @@ import com.finanzen.ui.components.MainTabHeader
 import com.finanzen.ui.components.MonthSelector
 import com.finanzen.ui.components.Overline
 import com.finanzen.ui.components.PeriodModeChip
-import com.finanzen.ui.components.SageBadge
 import com.finanzen.ui.components.SavingsRateGauge
 import com.finanzen.ui.components.SectionHeader
 import com.finanzen.ui.components.TopFrequentExpensesList
@@ -90,7 +84,6 @@ fun DashboardScreen(
     val savingsGoalPct by settingsVm.savingsGoalPct.collectAsState()
     val spacing = LocalSpacing.current
     val fmt = LocalMoneyFormat.current
-    val finance = LocalFinanceColors.current
     val dateLocale = LocalDateLocale.current
     // Columna única de tarjetas planas a todo el ancho (Sage.dc.html: nada de grid bento de 2
     // columnas salvo el par Ingresos/Gastos, que es una fila explícita). Todo salvo el hero y
@@ -149,32 +142,17 @@ fun DashboardScreen(
                     PeriodMode.MONTH -> mesLargo(month.plus(DatePeriod(months = -1)).month.number).replaceFirstChar { it.uppercase() }
                     PeriodMode.YEAR -> "${year - 1}"
                 }
+                // Ingresos y Gastos van solo en la tarjeta del cierre, con su comparación: antes se
+                // repetían arriba en dos tarjetas KPI (tres bloques para los mismos números).
                 item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(spacing.md),
-                    ) {
-                        KpiTile(
-                            "Ingresos",
-                            if (hideAmounts) MASK else fmt.format(data.periodIncomeMinor, data.currency, signed = true),
-                            finance.income,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            masked = hideAmounts,
-                            delta = kpiDelta(data.periodIncomeMinor, data.prevPeriodIncomeMinor, prevLabel, upIsGood = true),
-                            currency = data.currency,
-                        )
-                        KpiTile(
-                            "Gastos",
-                            if (hideAmounts) MASK else fmt.format(-data.periodExpenseMinor, data.currency, signed = true),
-                            finance.expense,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                            masked = hideAmounts,
-                            delta = kpiDelta(data.periodExpenseMinor, data.prevPeriodExpenseMinor, prevLabel, upIsGood = false),
-                            currency = data.currency,
-                        )
-                    }
+                    PeriodCloseCard(
+                        data,
+                        mode,
+                        isCurrentPeriod(mode, month, year),
+                        incomeDelta = kpiDelta(data.periodIncomeMinor, data.prevPeriodIncomeMinor, prevLabel, upIsGood = true),
+                        expenseDelta = kpiDelta(data.periodExpenseMinor, data.prevPeriodExpenseMinor, prevLabel, upIsGood = false),
+                    )
                 }
-                item { PeriodCloseCard(data, mode, isCurrentPeriod(mode, month, year)) }
                 item {
                     SubscriptionsSummaryRow(
                         yearly = mode == PeriodMode.YEAR,
@@ -302,46 +280,6 @@ private fun BalanceHeroCard(
     }
 }
 
-/** Tile de KPI del periodo seleccionado (mes o año): recibe el valor ya formateado (dinero u otra
- * unidad, p. ej. un porcentaje) para servir tanto montos como tasas sin duplicar el componente.
- * [delta] añade la línea "vs periodo anterior"; [caption] añade una segunda línea secundaria
- * opcional (p. ej. la proyección de gasto a fin de mes, solo en modo Mes); [masked] marca
- * semánticamente el valor oculto por privacidad. */
-@Composable
-private fun KpiTile(
-    label: String,
-    valueText: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    masked: Boolean = false,
-    delta: KpiDelta? = null,
-    caption: String? = null,
-    currency: String = "",
-) {
-    val finance = LocalFinanceColors.current
-    FinanceCard(modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(label, style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FitText(
-                valueText,
-                style = LocalSageType.current.amountLg.copy(fontSize = KPI_FONT_SIZE),
-                color = accent,
-                modifier = if (masked) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier,
-            )
-            delta?.let {
-                SageBadge(
-                    deltaText(it, LocalMoneyFormat.current, currency),
-                    tone = if (it.isGood) BadgeTone.Income else BadgeTone.Expense,
-                    icon = if (it.pct >= 0) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
-                )
-            }
-            caption?.let {
-                Text(it, style = LocalSageType.current.caption, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-            }
-        }
-    }
-}
-
 /** "+12 % vs 2025"; si pasa de ±100 %, en dinero: "$X más que en 2025" / "$X menos que en 2025". */
 internal fun deltaText(delta: KpiDelta, fmt: MoneyFormat, currency: String): String = if (delta.showInMoney) {
     val amount = fmt.format(kotlin.math.abs(delta.diffMinor), currency)
@@ -349,9 +287,6 @@ internal fun deltaText(delta: KpiDelta, fmt: MoneyFormat, currency: String): Str
 } else {
     "${if (delta.pct >= 0) "+" else ""}${delta.pct} % vs ${delta.vsLabel}"
 }
-
-/** Las cifras de los KPI van a 20 (no 24) para que dos quepan lado a lado en un teléfono. */
-private val KPI_FONT_SIZE = 20.sp
 
 /** Fila resumen de suscripciones: icono + etiqueta + monto mensual + chevron, tocable → abre
  * Suscripciones (mismo patrón de fila-resumen-navegable que Sage.dc.html). Envuelta en

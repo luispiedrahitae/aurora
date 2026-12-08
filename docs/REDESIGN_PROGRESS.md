@@ -520,3 +520,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   los aportes de fondos borrados porque llevan esa nota. Prueba `LooseInvestmentExpensesTest`.
   Verificado en el celular: "Inversiones" ya no sale en Gastos por categoría y el Fondo indexado
   conserva sus 25 movimientos.
+- **T4, Resumen más compacto (2026-12-07):** Ingresos y Gastos ya no van en dos tarjetas KPI aparte:
+  quedan solo en "Cómo va el mes/año", con su comparación ("-5 % vs 2025", o en dinero si pasa de
+  ±100 %) bajo cada línea. De tres bloques con los mismos números quedan dos ("Tu saldo" y el
+  cierre). Se quitó `KpiTile`. Decisiones mías, a revisar: (1) la fila del periodo no se junta con
+  el título, porque en el modo Mes ("‹ diciembre de 2026 ›" + Resumen + pastilla) no cabe en un
+  teléfono sin cortar textos; (2) la gráfica "Ingresos y gastos" conserva sus totales, que son
+  también donde se leen las cifras de la barra tocada. Verificado en el celular.
