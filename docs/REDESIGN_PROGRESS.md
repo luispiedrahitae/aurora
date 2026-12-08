@@ -537,3 +537,7 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   debajo). En "Tu saldo", "Debes en tarjetas" pasa a "Debes". El ojo de "Tu saldo" conserva su área
   táctil de 48 dp pero ocupa solo los 24 dp del ícono: queda al ras del borde derecho y la tarjeta ya
   no tiene el hueco de arriba. Verificado en el celular.
+- **Ojo de "Tu saldo" en la fila del saldo (2026-12-07):** a pedido del usuario, el botón para ocultar
+  montos pasa de la esquina a la fila de la cifra, centrado con ella y al ras del margen de la
+  tarjeta. Es un círculo suave de 40 dp (superficie variante) con el ícono de 20 dp; el área táctil
+  sigue siendo de 48 dp sin despegarlo del margen. Verificado en el celular.

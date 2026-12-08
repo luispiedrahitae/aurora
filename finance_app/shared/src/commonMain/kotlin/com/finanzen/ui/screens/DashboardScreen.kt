@@ -1,6 +1,7 @@
 package com.finanzen.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -227,7 +229,8 @@ fun DashboardScreen(
 }
 
 private const val MASK = MASKED_AMOUNT
-private val EYE_ICON_SIZE = 24.dp
+private val EYE_ICON_SIZE = 20.dp
+private val EYE_BUTTON_SIZE = 40.dp
 private val EYE_TOUCH_SIZE = 48.dp
 
 @Composable
@@ -254,15 +257,24 @@ private fun BalanceHeroCard(
 
     FinanceCard(modifier = Modifier.fillMaxWidth(), size = BentoTileSize.Hero) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Overline("Tu saldo")
-                // El área táctil sigue siendo de 48 dp, pero ocupa solo lo que mide el ícono: así queda al
-                // ras del borde derecho y no agranda la fila ("Tu saldo" se veía corrido hacia abajo).
-                Box(Modifier.size(EYE_ICON_SIZE), contentAlignment = Alignment.Center) {
+            Overline("Tu saldo")
+            // El ojo va en la fila del saldo, centrado con la cifra y al ras del margen de la tarjeta: un
+            // botón redondo suave en vez de un ícono suelto en la esquina.
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AutoSizeText(
+                    text = balanceText,
+                    modifier = Modifier.weight(1f)
+                        .then(if (hidden) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier),
+                    maxFontSize = LocalSageType.current.amountHero.fontSize,
+                    color = heroColor,
+                    style = LocalSageType.current.amountHero,
+                )
+                // Se ve de 40 dp y se toca en 48 dp, sin que el área táctil lo despegue del margen.
+                Box(
+                    Modifier.padding(start = spacing.sm).size(EYE_BUTTON_SIZE)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
                     IconButton(
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -274,18 +286,11 @@ private fun BalanceHeroCard(
                             if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
                             contentDescription = if (hidden) "Mostrar montos" else "Ocultar montos",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(EYE_ICON_SIZE),
                         )
                     }
                 }
             }
-            AutoSizeText(
-                text = balanceText,
-                modifier = Modifier.fillMaxWidth()
-                    .then(if (hidden) Modifier.semantics { contentDescription = "Monto oculto" } else Modifier),
-                maxFontSize = LocalSageType.current.amountHero.fontSize,
-                color = heroColor,
-                style = LocalSageType.current.amountHero,
-            )
             breakdown()
         }
     }
