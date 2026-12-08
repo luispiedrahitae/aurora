@@ -3,6 +3,7 @@ package com.finanzen.db
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import com.finanzen.data.SettingsRepository
 import com.finanzen.data.seedIfEmpty
+import com.finanzen.ui.theme.ThemeMode
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,10 +51,10 @@ class FinanzenDbTest {
     }
 
     @Test
-    fun seedPrimerArranqueUsaMonedaDelLocaleDelSistema() {
+    fun seedPrimerArranqueUsaCopAunqueElTelefonoSeaDeOtroPais() {
         val original = Locale.getDefault()
         try {
-            Locale.setDefault(Locale("es", "CO"))
+            Locale.setDefault(Locale("en", "US"))
             val db = freshDb()
             seedIfEmpty(db)
             assertEquals("COP", db.settingQueries.get(SettingsRepository.KEY_CURRENCY).executeAsOne())
@@ -64,16 +65,9 @@ class FinanzenDbTest {
     }
 
     @Test
-    fun seedPrimerArranqueSinPaisConocidoUsaUsd() {
-        val original = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale("", "")) // sin país -> COUNTRY_TO_CURRENCY no tiene match
-            val db = freshDb()
-            seedIfEmpty(db)
-            assertEquals(SettingsRepository.DEFAULT_CURRENCY, db.settingQueries.get(SettingsRepository.KEY_CURRENCY).executeAsOne())
-        } finally {
-            Locale.setDefault(original)
-        }
+    fun sinTemaElegidoArrancaEnClaro() {
+        assertEquals(ThemeMode.Light, ThemeMode.fromKey(null))
+        assertEquals(ThemeMode.System, ThemeMode.fromKey("System"))
     }
 
     @Test

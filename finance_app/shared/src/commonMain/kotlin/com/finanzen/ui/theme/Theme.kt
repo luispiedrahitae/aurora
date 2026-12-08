@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 
-/** Tema elegido en Apariencia. [System] sigue el modo claro u oscuro del teléfono. */
+/** Tema elegido en Apariencia. [System] sigue el modo claro u oscuro del teléfono; sin elección, claro. */
 enum class ThemeMode(val label: String) {
     System("Automático"),
     Light("Claro"),
@@ -15,7 +15,7 @@ enum class ThemeMode(val label: String) {
     ;
 
     companion object {
-        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.name == key } ?: System
+        fun fromKey(key: String?): ThemeMode = entries.firstOrNull { it.name == key } ?: Light
     }
 }
 
@@ -28,7 +28,7 @@ val LocalIsDarkTheme = staticCompositionLocalOf { false }
  */
 @Composable
 fun FinanZenTheme(
-    themeMode: ThemeMode = ThemeMode.System,
+    themeMode: ThemeMode = ThemeMode.Light,
     accent: AccentPreset = AccentPreset.Terracotta,
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,

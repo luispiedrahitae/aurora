@@ -174,7 +174,7 @@ class DashboardViewModelTest {
         )
 
         // tarjeta de crédito activa (no archivada) con saldo inicial y un gasto este año
-        db.accountQueries.insert("Tarjeta", "CREDIT", "USD", 1_000, 0, 0)
+        db.accountQueries.insert("Tarjeta", "CREDIT", efectivo.currency, 1_000, 0, 0)
         val tarjeta = db.accountQueries.selectAll().executeAsList().first { it.name == "Tarjeta" }
         db.transactionQueries.insert(
             tarjeta.id, expenseCat.id, 4_000, tarjeta.currency, todayEpoch, "compra tarjeta", "EXPENSE", null, null, null, null,

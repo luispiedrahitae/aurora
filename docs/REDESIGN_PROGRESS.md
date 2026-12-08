@@ -566,3 +566,11 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   `MoneyFormat.showDecimals` redondea la mitad lejos de cero; un `format(decimals = …)` explícito lo
   ignora. Pruebas en `MoneyFormatTest`. El campo de monto (`MoneyField`) pasa de alineado a la
   derecha a la izquierda, como el resto de los campos. Verificado en el celular.
+- **COP y tema claro por defecto (2026-12-07):** a pedido del usuario, una instalación nueva arranca
+  siempre en COP (antes se deducía del país del teléfono, con USD si no había coincidencia) y en tema
+  claro (antes "Automático"). Ambos se cambian en Más › Moneda y Más › Apariencia. `systemCountryCode`
+  y `COUNTRY_TO_CURRENCY` quedan sin uso en el sembrado (no se borraron). Pruebas: `FinanzenDbTest`
+  (COP aunque el teléfono sea de EE. UU.; sin tema elegido → claro); tres pruebas que asumían USD
+  como moneda inicial ahora la fijan explícitamente. En el celular se pasó la base de USD a COP desde
+  Moneda: el cambio trunca los centavos de cada movimiento (comportamiento existente de
+  `setBaseCurrency`), así que los totales variaron unos pesos; el cierre sigue cuadrando.

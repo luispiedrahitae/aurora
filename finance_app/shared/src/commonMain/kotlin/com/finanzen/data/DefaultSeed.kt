@@ -1,7 +1,6 @@
 package com.finanzen.data
 
 import com.finanzen.db.FinanzenDb
-import com.finanzen.platform.systemCountryCode
 
 private const val KEY_SEEDED = "seeded"
 private const val KEY_CURRENCIES_EXPANDED = "currencies_expanded"
@@ -47,9 +46,9 @@ fun seedIfEmpty(db: FinanzenDb) {
                 upsertWorldCurrencies(db)
                 db.settingQueries.put(KEY_CURRENCIES_EXPANDED, "true")
 
-                // Moneda inicial según el país del locale del sistema (sin pedir permisos: el
-                // locale del SO es información pública). Sin match conocido, USD como antes.
-                val initialCurrency = COUNTRY_TO_CURRENCY[systemCountryCode()] ?: SettingsRepository.DEFAULT_CURRENCY
+                // Moneda inicial: COP siempre (dic-2026, pedido del usuario), sin importar el país del
+                // teléfono. Se cambia en Más › Moneda.
+                val initialCurrency = SettingsRepository.DEFAULT_CURRENCY
                 db.settingQueries.put(SettingsRepository.KEY_CURRENCY, initialCurrency)
 
                 // (nombre, clave de icono, color ARGB). Las claves deben existir en categoryIcons (UI);

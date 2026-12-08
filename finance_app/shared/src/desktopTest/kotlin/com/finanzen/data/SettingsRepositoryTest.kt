@@ -34,8 +34,10 @@ class SettingsRepositoryTest {
         val categoryId = db.categoryQueries.selectAll().executeAsList().single().id
         db.transactionQueries.insert(accId, categoryId, 1000, "USD", 0, "", "EXPENSE", null, null, null, null)
 
+        // Sin moneda guardada la base es COP; esta prueba parte de USD.
         val repo = SettingsRepository(db)
         assertEquals(SettingsRepository.DEFAULT_CURRENCY, repo.baseCurrency())
+        db.settingQueries.put(SettingsRepository.KEY_CURRENCY, "USD")
 
         repo.setBaseCurrency("COP")
 
@@ -134,6 +136,7 @@ class SettingsRepositoryTest {
         val accountRepo = AccountRepository(db)
         accountRepo.add(name = "Base USD", type = "CASH", currency = "USD") // ya en la moneda base
         accountRepo.add(name = "Ahorro EUR", type = "SAVINGS", currency = "EUR") // moneda ajena a la base
+        db.settingQueries.put(SettingsRepository.KEY_CURRENCY, "USD")
 
         SettingsRepository(db).setBaseCurrency("COP")
 

@@ -165,7 +165,7 @@ class DashboardViewModel(
         )
 
     companion object {
-        private const val DEFAULT_CURRENCY = "USD"
+        private const val DEFAULT_CURRENCY = "COP"
         private const val FREQUENT_TOP = 5
         internal val NET_WORTH_TYPES = setOf("CASH", "DEBIT", "SAVINGS")
 

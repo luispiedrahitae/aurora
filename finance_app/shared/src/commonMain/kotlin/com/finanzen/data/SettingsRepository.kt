@@ -98,7 +98,7 @@ class SettingsRepository(private val db: FinanzenDb) {
 
     companion object {
         const val KEY_CURRENCY = "app.currency"
-        const val DEFAULT_CURRENCY = "USD"
+        const val DEFAULT_CURRENCY = "COP"
         const val KEY_ACCENT = "app.accent"
         const val DEFAULT_ACCENT = "Terracotta"
         const val KEY_THEME_MODE = "app.themeMode"
