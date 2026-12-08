@@ -53,6 +53,9 @@ class SettingsViewModel(
     private val mutableReduceMotion = MutableStateFlow(repo.reduceMotionEnabled())
     val reduceMotion: StateFlow<Boolean> = mutableReduceMotion.asStateFlow()
 
+    private val mutableShowDecimals = MutableStateFlow(repo.showDecimalsEnabled())
+    val showDecimals: StateFlow<Boolean> = mutableShowDecimals.asStateFlow()
+
     private val mutableSymbolPos = MutableStateFlow(MoneyFormat.parse(repo.symbolPosition()))
     val symbolPosition: StateFlow<SymbolPosition> = mutableSymbolPos.asStateFlow()
 
@@ -97,6 +100,11 @@ class SettingsViewModel(
     fun setReduceMotion(enabled: Boolean) {
         repo.setReduceMotionEnabled(enabled)
         mutableReduceMotion.value = enabled
+    }
+
+    fun setShowDecimals(enabled: Boolean) {
+        repo.setShowDecimalsEnabled(enabled)
+        mutableShowDecimals.value = enabled
     }
 
     fun setSymbolPosition(pos: SymbolPosition) {

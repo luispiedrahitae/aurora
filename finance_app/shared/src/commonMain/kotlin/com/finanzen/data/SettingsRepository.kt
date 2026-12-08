@@ -30,6 +30,11 @@ class SettingsRepository(private val db: FinanzenDb) {
 
     fun setHideAmountsEnabled(enabled: Boolean) = db.settingQueries.put(KEY_HIDE_AMOUNTS, enabled.toString())
 
+    /** Mostrar decimales en los montos. Apagado por defecto: se ven redondeados a la unidad. */
+    fun showDecimalsEnabled(): Boolean = db.settingQueries.get(KEY_SHOW_DECIMALS).executeAsOneOrNull()?.toBooleanStrictOrNull() ?: false
+
+    fun setShowDecimalsEnabled(enabled: Boolean) = db.settingQueries.put(KEY_SHOW_DECIMALS, enabled.toString())
+
     /** Reduce/omite animaciones de la UI (accesibilidad). Apagado por defecto. */
     fun reduceMotionEnabled(): Boolean = db.settingQueries.get(KEY_REDUCE_MOTION).executeAsOneOrNull()?.toBooleanStrictOrNull() ?: false
 
@@ -104,5 +109,6 @@ class SettingsRepository(private val db: FinanzenDb) {
         const val KEY_HIDE_AMOUNTS = "ui.hide_amounts"
         const val KEY_REDUCE_MOTION = "ui.reduce_motion"
         const val KEY_SYMBOL_POS = "ui.symbol_pos"
+        const val KEY_SHOW_DECIMALS = "ui.show_decimals"
     }
 }

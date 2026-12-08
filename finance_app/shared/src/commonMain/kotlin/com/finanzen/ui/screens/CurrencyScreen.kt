@@ -24,6 +24,7 @@ import com.finanzen.ui.components.RadioRow
 import com.finanzen.ui.components.RowDivider
 import com.finanzen.ui.components.ScreenColumn
 import com.finanzen.ui.components.SubScreenHeader
+import com.finanzen.ui.components.SwitchRow
 import com.finanzen.ui.components.TitledSection
 import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.viewmodel.SettingsViewModel
@@ -39,7 +40,6 @@ fun CurrencyScreen(
     vm: SettingsViewModel = koinInject(),
 ) {
     val baseCurrency by vm.baseCurrency.collectAsState()
-    val symbolPos by vm.symbolPosition.collectAsState()
     var pendingCurrency by remember { mutableStateOf<String?>(null) }
     val byCode = remember(vm.currencies) { vm.currencies.associateBy { it.code } }
 
@@ -97,25 +97,42 @@ fun CurrencyScreen(
                     }
                 }
             }
-            TitledSection("Símbolo") {
-                val sym = byCode[baseCurrency]?.symbol ?: "$"
-                FinanceCard(Modifier.fillMaxWidth()) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "Dónde va el símbolo en los montos.",
-                            style = LocalSageType.current.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Column(Modifier.selectableGroup()) {
-                            SymbolOption("Antes", "$sym 1.000", SymbolPosition.PREFIX, symbolPos, vm::setSymbolPosition)
-                            RowDivider()
-                            SymbolOption("Después", "1.000 $sym", SymbolPosition.SUFFIX, symbolPos, vm::setSymbolPosition)
-                            RowDivider()
-                            SymbolOption("Sin símbolo", "1.000", SymbolPosition.NONE, symbolPos, vm::setSymbolPosition)
-                        }
-                    }
+            AmountStyleSections(sym = byCode[baseCurrency]?.symbol ?: "$", vm = vm)
+        }
+    }
+}
+
+/** Cómo se ven los montos: posición del símbolo y decimales. */
+@Composable
+private fun AmountStyleSections(sym: String, vm: SettingsViewModel) {
+    val symbolPos by vm.symbolPosition.collectAsState()
+    val showDecimals by vm.showDecimals.collectAsState()
+    TitledSection("Símbolo") {
+        FinanceCard(Modifier.fillMaxWidth()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Dónde va el símbolo en los montos.",
+                    style = LocalSageType.current.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(Modifier.selectableGroup()) {
+                    SymbolOption("Antes", "$sym 1.000", SymbolPosition.PREFIX, symbolPos, vm::setSymbolPosition)
+                    RowDivider()
+                    SymbolOption("Después", "1.000 $sym", SymbolPosition.SUFFIX, symbolPos, vm::setSymbolPosition)
+                    RowDivider()
+                    SymbolOption("Sin símbolo", "1.000", SymbolPosition.NONE, symbolPos, vm::setSymbolPosition)
                 }
             }
+        }
+    }
+    TitledSection("Decimales") {
+        FinanceCard(Modifier.fillMaxWidth()) {
+            SwitchRow(
+                title = "Mostrar decimales",
+                subtitle = "Apagado, los montos se ven redondeados. Lo que guardas no cambia.",
+                checked = showDecimals,
+                onCheckedChange = vm::setShowDecimals,
+            )
         }
     }
 }

@@ -16,6 +16,22 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun sinDecimalesRedondeaALaUnidad() {
+        val fmt = MoneyFormat(SymbolPosition.PREFIX, mapOf("USD" to usd), showDecimals = false)
+        assertEquals("\$1,235", fmt.format(123456, "USD"))
+        assertEquals("\$1,234", fmt.format(123449, "USD"))
+        assertEquals("-\$1,235", fmt.format(-123450, "USD"))
+        assertEquals("+\$15", fmt.format(1500, "USD", signed = true))
+        assertEquals("\$0", fmt.format(49, "USD"))
+    }
+
+    @Test
+    fun sinDecimalesRespetaLosDecimalesPedidos() {
+        val fmt = MoneyFormat(SymbolPosition.PREFIX, mapOf("USD" to usd), showDecimals = false)
+        assertEquals("\$1,234.56", fmt.format(123456, "USD", decimals = 2))
+    }
+
+    @Test
     fun ocultoTapaCualquierMonto() {
         val fmt = MoneyFormat(SymbolPosition.PREFIX, mapOf("USD" to usd), masked = true)
         assertEquals(MASKED_AMOUNT, fmt.format(123456, "USD"))

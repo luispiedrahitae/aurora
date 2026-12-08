@@ -15,7 +15,6 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.finanzen.domain.Money
 import com.finanzen.ui.theme.LocalFinanceColors
@@ -57,7 +56,8 @@ fun MoneyField(
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             prefix = row?.symbol?.takeIf { it.isNotEmpty() }?.let { { Text(it) } },
-            textStyle = LocalSageType.current.amountMd.copy(textAlign = TextAlign.End),
+            // A la izquierda, como el resto de los campos.
+            textStyle = LocalSageType.current.amountMd,
             shape = MaterialTheme.shapes.small,
             colors = sageFieldColors(),
             modifier = Modifier.fillMaxWidth(),

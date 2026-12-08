@@ -559,3 +559,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   - "vs Octubre" → "vs octubre" (el mes va dentro de la frase).
   Verificado en el celular: año 2026 y noviembre cuadran a mano; la suma de Cuentas = Tu saldo; En
   fondos = suma de los fondos.
+- **Montos sin decimales por defecto + campo de monto a la izquierda (2026-12-07):** a pedido del
+  usuario, en toda la app los montos se ven redondeados a la unidad ("$102,464"); nuevo interruptor
+  "Mostrar decimales" en Más › Moneda (setting `ui.show_decimals`, apagado por defecto). Solo cambia
+  cómo se ven: lo guardado y los campos de monto (que siguen aceptando centavos) no cambian.
+  `MoneyFormat.showDecimals` redondea la mitad lejos de cero; un `format(decimals = …)` explícito lo
+  ignora. Pruebas en `MoneyFormatTest`. El campo de monto (`MoneyField`) pasa de alineado a la
+  derecha a la izquierda, como el resto de los campos. Verificado en el celular.
