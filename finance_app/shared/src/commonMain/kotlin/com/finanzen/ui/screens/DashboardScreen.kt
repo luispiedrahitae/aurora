@@ -142,8 +142,9 @@ fun DashboardScreen(
                     ) { NetWorthBreakdown(data, Modifier.padding(top = spacing.sm)) }
                 }
 
+                // El mes va en minúscula porque queda dentro de la frase ("-24 % vs octubre").
                 val prevLabel = when (mode) {
-                    PeriodMode.MONTH -> mesLargo(month.plus(DatePeriod(months = -1)).month.number).replaceFirstChar { it.uppercase() }
+                    PeriodMode.MONTH -> mesLargo(month.plus(DatePeriod(months = -1)).month.number)
                     PeriodMode.YEAR -> "${year - 1}"
                 }
                 // Ingresos y Gastos van solo en la tarjeta del cierre, con su comparación: antes se

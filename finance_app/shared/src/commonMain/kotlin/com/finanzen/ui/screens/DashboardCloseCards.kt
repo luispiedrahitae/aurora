@@ -63,8 +63,8 @@ private fun BreakdownStat(label: String, amountMinor: Long, currency: String, mo
 
 /**
  * Cierre del periodo (decisión 1 de docs/UX_REVIEW_2026-12.md): los aportes a fondos no son gasto,
- * pero el periodo tiene que cuadrar. Ingresos − Gastos − A tus fondos + De tus fondos = Cambio en tus
- * cuentas, el mismo cambio que muestran las cuentas (tarjetas incluidas).
+ * pero el periodo tiene que cuadrar. Ingresos − Gastos − A tus fondos + De tus fondos + Ajustes de saldo =
+ * Cambio en tus cuentas, el mismo cambio que muestran las cuentas (tarjetas incluidas).
  */
 @Composable
 internal fun PeriodCloseCard(
@@ -88,6 +88,7 @@ internal fun PeriodCloseCard(
             }
             if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
             if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
+            if (data.adjustmentsMinor != 0L) CloseLine("Ajustes de saldo", data.adjustmentsMinor, data.currency)
             Column(Modifier.padding(top = 4.dp)) { RowDivider() }
             CloseLine("Cambio en tus cuentas", data.accountsChangeMinor, data.currency, emphasized = true)
         }

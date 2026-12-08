@@ -99,6 +99,23 @@ class MonthCloseTest {
     }
 
     @Test
+    fun losAjustesDeSaldoTambienCuadranElCierre() {
+        val f = fixture()
+        f.tx(f.cash, 10_000, "INCOME")
+        f.tx(f.cash, 3_000, "EXPENSE")
+        // Los ajustes se guardan con signo: uno sube el saldo y otro lo baja.
+        f.tx(f.cash, 700, "ADJUSTMENT")
+        f.tx(f.card, -250, "ADJUSTMENT")
+
+        val data = f.compute()
+        val closing = data.periodIncomeMinor - data.periodExpenseMinor - data.toFundsMinor + data.fromFundsMinor + data.adjustmentsMinor
+
+        assertEquals(450, data.adjustmentsMinor)
+        assertEquals(f.realAccountsChange(), closing)
+        assertEquals(closing, data.accountsChangeMinor)
+    }
+
+    @Test
     fun elPatrimonioSumaCuentasFondosAbiertosYRestaTarjetas() {
         val f = fixture()
         f.tx(f.card, 4_000, "EXPENSE")

@@ -59,9 +59,11 @@ data class DashboardData(
     // en modo MONTH cuando el mes seleccionado es el mes en curso, null en cualquier otro caso.
     val projectedExpenseMinor: Long? = null,
     // Cierre del mes: aportes y retiros de fondos van aparte (no son ingreso ni gasto) y
-    // ingresos − gastos − aportes + retiros = cambio en las cuentas, tarjetas incluidas.
+    // ingresos − gastos − aportes + retiros + ajustes de saldo = cambio en las cuentas, tarjetas incluidas.
     val toFundsMinor: Long = 0,
     val fromFundsMinor: Long = 0,
+    // Ajustes de saldo del periodo, con signo: no son ingreso ni gasto, pero sí mueven las cuentas.
+    val adjustmentsMinor: Long = 0,
     val accountsChangeMinor: Long = 0,
     // Patrimonio = en cuentas + en fondos abiertos − deuda de tarjetas (deuda en positivo).
     val cashMinor: Long = 0,
@@ -222,6 +224,7 @@ class DashboardViewModel(
             val periodFundTxs = periodAllTxs.filter { it.investmentId != null }
             val toFunds = periodFundTxs.filter { it.kind == "EXPENSE" }.sumOf { it.amountMinor }
             val fromFunds = periodFundTxs.filter { it.kind == "INCOME" }.sumOf { it.amountMinor }
+            val adjustments = periodTxs.filter { it.kind == "ADJUSTMENT" }.sumOf { it.amountMinor }
             // Cambio real de todas las cuentas (tarjetas incluidas) en el periodo, no la fórmula: así
             // el cierre se puede comprobar contra él.
             val accountsChange = AccountsViewModel.computeBalances(baseAccounts, periodAllTxs).values.sum() -
@@ -275,6 +278,7 @@ class DashboardViewModel(
             return DashboardData(
                 toFundsMinor = toFunds,
                 fromFundsMinor = fromFunds,
+                adjustmentsMinor = adjustments,
                 accountsChangeMinor = accountsChange,
                 cashMinor = totalBalance,
                 fundsMinor = funds,

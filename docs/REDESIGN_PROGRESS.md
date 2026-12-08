@@ -544,3 +544,18 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 - **Ojo de "Tu saldo", más arriba (2026-12-07):** a pedido del usuario, el borde de arriba del círculo
   queda a la altura de la etiqueta "Tu saldo" (antes iba centrado con la cifra y se veía bajo). La
   etiqueta y la cifra van en una columna a su izquierda. Verificado en el celular.
+- **Base limpia + datos de ejemplo + comprobación de cierres (2026-12-07):** a pedido del usuario se
+  borraron los datos del celular (`pm clear`) y se cargaron los datos de ejemplo. Revisión de
+  migraciones: en una instalación nueva todas las de una sola vez se marcan hechas en el primer
+  arranque sin datos que tocar, y `loadDemoData` marca `demoDataCleaned`, así que ninguna borra lo
+  cargado (lo cubre `DemoDataCloseTest`). Bugs encontrados y corregidos:
+  - **El cierre no cuadraba con ajustes de saldo:** "Cambio en tus cuentas" los incluía, pero la
+    tarjeta no los mostraba (en 2026 faltaban $262). Nueva línea "Ajustes de saldo" (`adjustmentsMinor`).
+    Prueba en `MonthCloseTest`; `DemoDataCloseTest` comprueba los 48 meses y 4 años de los datos de
+    ejemplo: cierre = cambio real de las cuentas, meses que suman el año, saldo y patrimonio.
+  - **Tema oscuro:** textos e íconos sin color propio fuera de tarjetas (título del periodo, flecha de
+    volver, lupa, título del estado vacío) salían en negro. `FinanZenTheme` ahora da `onBackground`
+    como color de contenido por defecto.
+  - "vs Octubre" → "vs octubre" (el mes va dentro de la frase).
+  Verificado en el celular: año 2026 y noviembre cuadran a mano; la suma de Cuentas = Tu saldo; En
+  fondos = suma de los fondos.

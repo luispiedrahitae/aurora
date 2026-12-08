@@ -1,6 +1,7 @@
 package com.finanzen.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,7 +54,11 @@ fun FinanZenTheme(
             colorScheme = colorScheme,
             typography = sageType.toMaterialTypography(),
             shapes = FinanZenShapes,
-            content = content,
-        )
+        ) {
+            // Sin esto, un texto o ícono sin color propio fuera de una tarjeta (título del periodo,
+            // flecha de volver, lupa, estado vacío) toma el negro por defecto de Material y no se ve
+            // en el tema oscuro.
+            CompositionLocalProvider(LocalContentColor provides colorScheme.onBackground, content = content)
+        }
     }
 }
