@@ -15,6 +15,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.finanzen.ui.theme.LocalFinanceColors
 import com.finanzen.ui.theme.LocalMoneyFormat
+import com.finanzen.ui.theme.LocalSageType
 import com.finanzen.ui.theme.LocalSpacing
 import com.finanzen.viewmodel.AccountBar
 import kotlin.math.abs
@@ -56,6 +57,12 @@ fun AccountBalanceBars(accounts: List<AccountBar>, currency: String, modifier: M
                     ProgressBar(fraction, color = if (acc.balanceMinor < 0) LocalFinanceColors.current.expense else MaterialTheme.colorScheme.primary)
                 }
             }
+            // Sin esto la barra no decía qué mide, y una tarjeta con mucha deuda salía llena sin explicación.
+            Text(
+                "Cada barra compara el saldo con el de la cuenta más grande. En el color de los gastos, lo que debes.",
+                style = LocalSageType.current.caption,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

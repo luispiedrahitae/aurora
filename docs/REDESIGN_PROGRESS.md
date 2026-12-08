@@ -527,3 +527,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   el título, porque en el modo Mes ("‹ diciembre de 2026 ›" + Resumen + pastilla) no cabe en un
   teléfono sin cortar textos; (2) la gráfica "Ingresos y gastos" conserva sus totales, que son
   también donde se leen las cifras de la barra tocada. Verificado en el celular.
+- **"Tus cuentas" explica sus barras (2026-12-07):** pie de tarjeta "Cada barra compara el saldo con
+  el de la cuenta más grande. En el color de los gastos, lo que debes." (antes una tarjeta con mucha
+  deuda salía llena sin explicación). "Ingresos vs gastos" no cambia de escala a propósito: una
+  escala que no empiece en cero falsearía las proporciones, y tocar la barra da la cifra exacta.
+  Verificado en el celular. **Con esto queda aplicada toda la revisión UX (T1–T4).**
