@@ -48,7 +48,7 @@ internal fun NetWorthBreakdown(data: DashboardData, modifier: Modifier = Modifie
     if (data.fundsMinor == 0L && data.cardDebtMinor == 0L) return
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         BreakdownStat("En fondos", data.fundsMinor, data.currency, Modifier.weight(1f))
-        BreakdownStat("Debes en tarjetas", data.cardDebtMinor, data.currency, Modifier.weight(1f), LocalFinanceColors.current.expense.takeIf { data.cardDebtMinor > 0 })
+        BreakdownStat("Debes", data.cardDebtMinor, data.currency, Modifier.weight(1f), LocalFinanceColors.current.expense.takeIf { data.cardDebtMinor > 0 })
         BreakdownStat("Patrimonio", data.netWorthMinor, data.currency, Modifier.weight(1f))
     }
 }
@@ -80,10 +80,12 @@ internal fun PeriodCloseCard(
     FinanceCard(modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Overline(if (isCurrentPeriod) "Cómo va $unit" else "Cómo cerró $unit")
-            CloseLine("Ingresos", data.periodIncomeMinor, data.currency, finance.income)
-            incomeDelta?.let { DeltaBadge(it, data.currency) }
-            CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense)
-            expenseDelta?.let { DeltaBadge(it, data.currency) }
+            CloseLine("Ingresos", data.periodIncomeMinor, data.currency, finance.income) {
+                incomeDelta?.let { DeltaBadge(it, data.currency) }
+            }
+            CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense) {
+                expenseDelta?.let { DeltaBadge(it, data.currency) }
+            }
             if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
             if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
             Column(Modifier.padding(top = 4.dp)) { RowDivider() }
@@ -92,7 +94,7 @@ internal fun PeriodCloseCard(
     }
 }
 
-/** Comparación con el periodo anterior bajo su línea ("+12 % vs 2025" o "$X más que en 2025"). */
+/** Comparación con el periodo anterior, junto a la etiqueta de su línea ("+12 % vs 2025" o "$X más que en 2025"). */
 @Composable
 private fun DeltaBadge(delta: KpiDelta, currency: String) {
     SageBadge(
@@ -103,13 +105,23 @@ private fun DeltaBadge(delta: KpiDelta, currency: String) {
 }
 
 @Composable
-private fun CloseLine(label: String, amountMinor: Long, currency: String, color: Color? = null, emphasized: Boolean = false) {
+private fun CloseLine(
+    label: String,
+    amountMinor: Long,
+    currency: String,
+    color: Color? = null,
+    emphasized: Boolean = false,
+    badge: @Composable () -> Unit = {},
+) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            label,
-            style = if (emphasized) LocalSageType.current.titleCard else MaterialTheme.typography.bodyMedium,
-            color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                style = if (emphasized) LocalSageType.current.titleCard else MaterialTheme.typography.bodyMedium,
+                color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            badge()
+        }
         MoneyText(
             amountMinor,
             currency,

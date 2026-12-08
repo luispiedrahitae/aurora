@@ -2,6 +2,7 @@ package com.finanzen.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
@@ -225,6 +227,8 @@ fun DashboardScreen(
 }
 
 private const val MASK = MASKED_AMOUNT
+private val EYE_ICON_SIZE = 24.dp
+private val EYE_TOUCH_SIZE = 48.dp
 
 @Composable
 private fun BalanceHeroCard(
@@ -256,15 +260,22 @@ private fun BalanceHeroCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Overline("Tu saldo")
-                IconButton(onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onToggleHidden()
-                }) {
-                    Icon(
-                        if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
-                        contentDescription = if (hidden) "Mostrar montos" else "Ocultar montos",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                // El área táctil sigue siendo de 48 dp, pero ocupa solo lo que mide el ícono: así queda al
+                // ras del borde derecho y no agranda la fila ("Tu saldo" se veía corrido hacia abajo).
+                Box(Modifier.size(EYE_ICON_SIZE), contentAlignment = Alignment.Center) {
+                    IconButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onToggleHidden()
+                        },
+                        modifier = Modifier.requiredSize(EYE_TOUCH_SIZE),
+                    ) {
+                        Icon(
+                            if (hidden) LucideIcons.EyeOff else LucideIcons.Eye,
+                            contentDescription = if (hidden) "Mostrar montos" else "Ocultar montos",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             AutoSizeText(

@@ -532,3 +532,8 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   deuda salía llena sin explicación). "Ingresos vs gastos" no cambia de escala a propósito: una
   escala que no empiece en cero falsearía las proporciones, y tocar la barra da la cifra exacta.
   Verificado en el celular. **Con esto queda aplicada toda la revisión UX (T1–T4).**
+- **Ajustes de Resumen tras la revisión del usuario (2026-12-07):** en "Cómo va el año/mes" la
+  comparación va al lado de "Ingresos" y "Gastos", en la misma fila (antes en una fila aparte
+  debajo). En "Tu saldo", "Debes en tarjetas" pasa a "Debes". El ojo de "Tu saldo" conserva su área
+  táctil de 48 dp pero ocupa solo los 24 dp del ícono: queda al ras del borde derecho y la tarjeta ya
+  no tiene el hueco de arriba. Verificado en el celular.
