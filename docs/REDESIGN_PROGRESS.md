@@ -580,4 +580,4 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   en "Cómo va el año/mes" siempre va en porcentaje (`deltaText(..., alwaysPct = true)`), aunque pase
   de ±100 %; Ingresos conserva el paso a dinero. Se quitó la tarjeta "Tus cuentas" del Resumen
   (`AccountBalanceBars` queda sin uso, no se borró). Prueba: `KpiDeltaTextTest.gastosSiempreVaEnPorcentaje`.
-  Build verde; falta verlo en el celular (adb quedó sin autorizar).
+  Build verde y verificado en el celular (Año 2026: Gastos "+207 % vs 2025", sin línea de ajustes ni "Tus cuentas").
