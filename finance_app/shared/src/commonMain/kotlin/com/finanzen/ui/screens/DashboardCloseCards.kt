@@ -60,8 +60,8 @@ private fun BreakdownStat(label: String, amountMinor: Long, currency: String, mo
 }
 
 /**
- * Cómo va / cómo cerró el periodo: Ingresos y Gastos (con su comparación) y, si hubo, lo que fue a tus
- * fondos o salió de ellos (los aportes no son gasto). Sin línea de total ni de ajustes de saldo: el
+ * Cómo va / cómo cerró el periodo: Ingresos y Gastos (con su comparación) y, si hubo, una línea
+ * "Fondos" con el neto de aportes y retiros (los aportes no son gasto). Sin línea de total ni de ajustes de saldo: el
  * usuario pidió quitar "Cambio en tus cuentas" porque no se entendía. `accountsChangeMinor` sigue en
  * DashboardData y las pruebas lo usan para verificar que el periodo cuadra.
  */
@@ -85,8 +85,10 @@ internal fun PeriodCloseCard(
             CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense) {
                 expenseDelta?.let { DeltaBadge(it, data.currency, alwaysPct = true) }
             }
-            if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
-            if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
+            // Una sola línea "Fondos" con el neto: lo que sacaste de ellos menos lo que les aportaste.
+            if (data.toFundsMinor != 0L || data.fromFundsMinor != 0L) {
+                CloseLine("Fondos", data.fromFundsMinor - data.toFundsMinor, data.currency)
+            }
         }
     }
 }

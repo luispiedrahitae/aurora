@@ -585,3 +585,6 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   entendía. La tarjeta "Cómo va el año/mes" queda con Ingresos, Gastos y, si hubo, A tus fondos / De
   tus fondos. `accountsChangeMinor` sigue en `DashboardData` (las pruebas de cierre lo usan). Build
   verde y verificado en el celular.
+- **2026-12-08 · Resumen: línea "Fondos".** "A tus fondos" y "De tus fondos" se unen en una sola línea
+  "Fondos" con el neto (retiros − aportes): negativa cuando aportaste más de lo que sacaste. Verificado
+  en el celular (2026: Fondos −$1.300).
