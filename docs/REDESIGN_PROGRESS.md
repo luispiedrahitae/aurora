@@ -588,3 +588,6 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
 - **2026-12-08 · Resumen: línea "Fondos".** "A tus fondos" y "De tus fondos" se unen en una sola línea
   "Fondos" con el neto (retiros − aportes): negativa cuando aportaste más de lo que sacaste. Verificado
   en el celular (2026: Fondos −$1.300).
+- **2026-12-08 · "Fondos" en positivo.** El usuario lo pidió porque esa plata sigue siendo suya: la
+  línea muestra aportes − retiros (+ al aportar, − si sacaste más de lo que metiste). Verificado en el
+  celular (2026: Fondos +$1.300).

@@ -85,9 +85,10 @@ internal fun PeriodCloseCard(
             CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense) {
                 expenseDelta?.let { DeltaBadge(it, data.currency, alwaysPct = true) }
             }
-            // Una sola línea "Fondos" con el neto: lo que sacaste de ellos menos lo que les aportaste.
+            // Una sola línea "Fondos" con el neto: lo que les aportaste menos lo que sacaste. Positiva al
+            // aportar: esa plata sigue siendo tuya (decisión del usuario), solo cambió de lugar.
             if (data.toFundsMinor != 0L || data.fromFundsMinor != 0L) {
-                CloseLine("Fondos", data.fromFundsMinor - data.toFundsMinor, data.currency)
+                CloseLine("Fondos", data.toFundsMinor - data.fromFundsMinor, data.currency)
             }
         }
     }
