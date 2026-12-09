@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.finanzen.ui.components.AccountBalanceBars
 import com.finanzen.ui.components.AutoSizeText
 import com.finanzen.ui.components.BentoTileSize
 import com.finanzen.ui.components.CategoryBreakdownSection
@@ -90,8 +89,8 @@ fun DashboardScreen(
     val fmt = LocalMoneyFormat.current
     val dateLocale = LocalDateLocale.current
     // Columna única de tarjetas planas a todo el ancho (Sage.dc.html: nada de grid bento de 2
-    // columnas salvo el par Ingresos/Gastos, que es una fila explícita). Todo salvo el hero y
-    // "Tus cuentas" está acotado al periodo seleccionado (chip Mes/Año arriba a la derecha
+    // columnas salvo el par Ingresos/Gastos, que es una fila explícita). Todo salvo el hero
+    // está acotado al periodo seleccionado (chip Mes/Año arriba a la derecha
     // del título + selector debajo).
     Column(Modifier.fillMaxSize()) {
         MainTabHeader(
@@ -175,15 +174,6 @@ fun DashboardScreen(
                         onGoalChange = settingsVm::setSavingsGoalPct,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                }
-
-                if (data.accounts.isNotEmpty()) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(spacing.sm)) {
-                            SectionHeader("Tus cuentas")
-                            AccountBalanceBars(data.accounts, data.currency, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
                 }
 
                 if (data.incomeExpenseTrend.any { it.incomeMinor > 0 || it.expenseMinor > 0 }) {
@@ -300,7 +290,7 @@ private fun BalanceHeroCard(
 }
 
 /** "+12 % vs 2025"; si pasa de ±100 %, en dinero: "$X más que en 2025" / "$X menos que en 2025". */
-internal fun deltaText(delta: KpiDelta, fmt: MoneyFormat, currency: String): String = if (delta.showInMoney) {
+internal fun deltaText(delta: KpiDelta, fmt: MoneyFormat, currency: String, alwaysPct: Boolean = false): String = if (delta.showInMoney && !alwaysPct) {
     val amount = fmt.format(kotlin.math.abs(delta.diffMinor), currency)
     "$amount ${if (delta.diffMinor >= 0) "más" else "menos"} que en ${delta.vsLabel}"
 } else {

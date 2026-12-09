@@ -63,8 +63,9 @@ private fun BreakdownStat(label: String, amountMinor: Long, currency: String, mo
 
 /**
  * Cierre del periodo (decisión 1 de docs/UX_REVIEW_2026-12.md): los aportes a fondos no son gasto,
- * pero el periodo tiene que cuadrar. Ingresos − Gastos − A tus fondos + De tus fondos + Ajustes de saldo =
- * Cambio en tus cuentas, el mismo cambio que muestran las cuentas (tarjetas incluidas).
+ * pero el periodo tiene que cuadrar. Ingresos − Gastos − A tus fondos + De tus fondos ≈ Cambio en tus cuentas,
+ * el mismo cambio que muestran las cuentas (tarjetas incluidas). Los ajustes de saldo no llevan línea propia
+ * (decisión del usuario): entran en el cambio real y la diferencia queda como aproximación.
  */
 @Composable
 internal fun PeriodCloseCard(
@@ -84,11 +85,10 @@ internal fun PeriodCloseCard(
                 incomeDelta?.let { DeltaBadge(it, data.currency) }
             }
             CloseLine("Gastos", -data.periodExpenseMinor, data.currency, finance.expense) {
-                expenseDelta?.let { DeltaBadge(it, data.currency) }
+                expenseDelta?.let { DeltaBadge(it, data.currency, alwaysPct = true) }
             }
             if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
             if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
-            if (data.adjustmentsMinor != 0L) CloseLine("Ajustes de saldo", data.adjustmentsMinor, data.currency)
             Column(Modifier.padding(top = 4.dp)) { RowDivider() }
             CloseLine("Cambio en tus cuentas", data.accountsChangeMinor, data.currency, emphasized = true)
         }
@@ -97,9 +97,9 @@ internal fun PeriodCloseCard(
 
 /** Comparación con el periodo anterior, junto a la etiqueta de su línea ("+12 % vs 2025" o "$X más que en 2025"). */
 @Composable
-private fun DeltaBadge(delta: KpiDelta, currency: String) {
+private fun DeltaBadge(delta: KpiDelta, currency: String, alwaysPct: Boolean = false) {
     SageBadge(
-        deltaText(delta, LocalMoneyFormat.current, currency),
+        deltaText(delta, LocalMoneyFormat.current, currency, alwaysPct),
         tone = if (delta.isGood) BadgeTone.Income else BadgeTone.Expense,
         icon = if (delta.pct >= 0) LucideIcons.ChevronUp else LucideIcons.ChevronDown,
     )

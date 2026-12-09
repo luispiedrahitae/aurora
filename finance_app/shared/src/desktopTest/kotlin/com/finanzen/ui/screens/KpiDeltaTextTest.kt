@@ -26,6 +26,12 @@ class KpiDeltaTextTest {
     }
 
     @Test
+    fun gastosSiempreVaEnPorcentaje() {
+        val d = kpiDelta(current = 650_00, previous = 100_00, vsLabel = "2025", upIsGood = false)!!
+        assertEquals("+550 % vs 2025", deltaText(d, fmt, "COP", alwaysPct = true))
+    }
+
+    @Test
     fun conMontosOcultosNoSeFiltraLaCifra() {
         val d = kpiDelta(current = 650_00, previous = 100_00, vsLabel = "2025", upIsGood = true)!!
         assertEquals("$MASKED_AMOUNT más que en 2025", deltaText(d, fmt.copy(masked = true), "COP"))

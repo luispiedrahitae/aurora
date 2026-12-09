@@ -574,3 +574,10 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   como moneda inicial ahora la fijan explícitamente. En el celular se pasó la base de USD a COP desde
   Moneda: el cambio trunca los centavos de cada movimiento (comportamiento existente de
   `setBaseCurrency`), así que los totales variaron unos pesos; el cierre sigue cuadrando.
+- **2026-12-08 · Resumen: sin línea de ajustes, Gastos en %, sin "Tus cuentas".** Por pedido del
+  usuario: el cierre ya no muestra "Ajustes de saldo" (siguen entrando en "Cambio en tus cuentas"; la
+  diferencia queda como aproximación, sobre todo con los montos redondeados). La comparación de Gastos
+  en "Cómo va el año/mes" siempre va en porcentaje (`deltaText(..., alwaysPct = true)`), aunque pase
+  de ±100 %; Ingresos conserva el paso a dinero. Se quitó la tarjeta "Tus cuentas" del Resumen
+  (`AccountBalanceBars` queda sin uso, no se borró). Prueba: `KpiDeltaTextTest.gastosSiempreVaEnPorcentaje`.
+  Build verde; falta verlo en el celular (adb quedó sin autorizar).
