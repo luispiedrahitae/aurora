@@ -581,3 +581,7 @@ Decisiones del usuario: el fondo guarda plazo y tasa y muestra su proyección; "
   de ±100 %; Ingresos conserva el paso a dinero. Se quitó la tarjeta "Tus cuentas" del Resumen
   (`AccountBalanceBars` queda sin uso, no se borró). Prueba: `KpiDeltaTextTest.gastosSiempreVaEnPorcentaje`.
   Build verde y verificado en el celular (Año 2026: Gastos "+207 % vs 2025", sin línea de ajustes ni "Tus cuentas").
+- **2026-12-08 · Resumen: sin "Cambio en tus cuentas".** El usuario pidió quitarlo porque no se
+  entendía. La tarjeta "Cómo va el año/mes" queda con Ingresos, Gastos y, si hubo, A tus fondos / De
+  tus fondos. `accountsChangeMinor` sigue en `DashboardData` (las pruebas de cierre lo usan). Build
+  verde y verificado en el celular.

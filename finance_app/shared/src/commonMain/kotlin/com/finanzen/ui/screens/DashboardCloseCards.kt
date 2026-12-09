@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,7 +16,6 @@ import com.finanzen.ui.components.FinanceCard
 import com.finanzen.ui.components.KpiDelta
 import com.finanzen.ui.components.MoneyText
 import com.finanzen.ui.components.Overline
-import com.finanzen.ui.components.RowDivider
 import com.finanzen.ui.components.SageBadge
 import com.finanzen.ui.format.PeriodMode
 import com.finanzen.ui.icons.LucideIcons
@@ -62,10 +60,10 @@ private fun BreakdownStat(label: String, amountMinor: Long, currency: String, mo
 }
 
 /**
- * Cierre del periodo (decisión 1 de docs/UX_REVIEW_2026-12.md): los aportes a fondos no son gasto,
- * pero el periodo tiene que cuadrar. Ingresos − Gastos − A tus fondos + De tus fondos ≈ Cambio en tus cuentas,
- * el mismo cambio que muestran las cuentas (tarjetas incluidas). Los ajustes de saldo no llevan línea propia
- * (decisión del usuario): entran en el cambio real y la diferencia queda como aproximación.
+ * Cómo va / cómo cerró el periodo: Ingresos y Gastos (con su comparación) y, si hubo, lo que fue a tus
+ * fondos o salió de ellos (los aportes no son gasto). Sin línea de total ni de ajustes de saldo: el
+ * usuario pidió quitar "Cambio en tus cuentas" porque no se entendía. `accountsChangeMinor` sigue en
+ * DashboardData y las pruebas lo usan para verificar que el periodo cuadra.
  */
 @Composable
 internal fun PeriodCloseCard(
@@ -89,8 +87,6 @@ internal fun PeriodCloseCard(
             }
             if (data.toFundsMinor != 0L) CloseLine("A tus fondos", -data.toFundsMinor, data.currency)
             if (data.fromFundsMinor != 0L) CloseLine("De tus fondos", data.fromFundsMinor, data.currency)
-            Column(Modifier.padding(top = 4.dp)) { RowDivider() }
-            CloseLine("Cambio en tus cuentas", data.accountsChangeMinor, data.currency, emphasized = true)
         }
     }
 }
@@ -111,22 +107,21 @@ private fun CloseLine(
     amountMinor: Long,
     currency: String,
     color: Color? = null,
-    emphasized: Boolean = false,
     badge: @Composable () -> Unit = {},
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 label,
-                style = if (emphasized) LocalSageType.current.titleCard else MaterialTheme.typography.bodyMedium,
-                color = if (emphasized) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             badge()
         }
         MoneyText(
             amountMinor,
             currency,
-            style = if (emphasized) LocalSageType.current.amountMd else MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium,
             signed = true,
             colorOverride = color ?: MaterialTheme.colorScheme.onSurface,
         )
